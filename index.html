@@ -6,262 +6,330 @@
 <title>좀비 생존 알고리즘 · 탐색과 정렬</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+/* =========================================================
+   디자인: 흰 바탕 + 포인트 컬러
+   - 초록(백신·성공·주요 버튼)  #0CA678
+   - 파랑(선택·정보·창고)       #4C6EF5
+   - 노랑(지금 할 것·비교 중)   #F59F00
+   - 빨강(좀비·오답)            #F03E3E
+   ========================================================= */
 :root{
-  --bg:#F5F0E6; --card:#FFFDF8; --ink:#25222E; --muted:#6A6475; --line:#E3DACB;
-  --primary:#2E7D5B; --primary-d:#22604A; --primary-l:#E3F1EA;
-  --amber:#E9982F; --amber-l:#FDF0DC; --coral:#D85C48; --coral-l:#FBE6E1;
-  --blue:#3A69B0; --blue-l:#E4ECF8; --zombie:#7FB74A; --dim:#D9D2C4;
-  --radius:16px; --shadow:0 2px 0 rgba(37,34,46,.06), 0 8px 24px rgba(37,34,46,.06);
+  --bg:#FFFFFF; --surface:#F8F9FA; --card:#FFFFFF; --ink:#212529; --muted:#6C757D; --line:#E9ECEF; --line2:#DEE2E6;
+  --primary:#0CA678; --primary-d:#087F5B; --primary-l:#E6FCF5;
+  --blue:#4C6EF5; --blue-d:#364FC7; --blue-l:#EDF2FF;
+  --amber:#F59F00; --amber-d:#B35C00; --amber-l:#FFF9DB;
+  --coral:#F03E3E; --coral-d:#C92A2A; --coral-l:#FFF5F5;
+  --box:#FFF4E6; --box-b:#FFC078; --box-ink:#D9480F;
+  --dim:#DEE2E6; --radius:14px;
+  --shadow:0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:17px;line-height:1.6;-webkit-font-smoothing:antialiased}
-h1,h2,h3,.display{font-family:'Jua','Noto Sans KR',sans-serif;font-weight:400;letter-spacing:-.01em;line-height:1.3;margin:0}
-h1{font-size:2rem} h2{font-size:1.55rem} h3{font-size:1.2rem}
+body{background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.display{font-family:'Noto Sans KR',sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.3;margin:0}
+h1{font-size:2rem} h2{font-size:1.45rem} h3{font-size:1.12rem}
 p{margin:.4em 0}
-button{font:inherit;color:inherit}
-input,select,textarea{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 .hidden{display:none!important}
 .muted{color:var(--muted)}
 .small{font-size:.88rem}
+:focus-visible{outline:3px solid #A5D8FF;outline-offset:2px}
 
-/* ---------- top bar ---------- */
-.topbar{position:sticky;top:0;z-index:20;background:rgba(245,240,230,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
-.topbar-in{max-width:1080px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;gap:12px}
-.logo{display:flex;align-items:center;gap:8px;font-family:'Jua',sans-serif;font-size:1.2rem;background:none;border:0;cursor:pointer;padding:4px 6px;border-radius:10px}
-.logo:hover{background:#ece5d6}
-.logo .em{font-size:1.4rem}
-.who{margin-left:auto;font-size:.9rem;background:var(--card);border:1px solid var(--line);padding:4px 12px;border-radius:999px}
-.progress{max-width:1080px;margin:0 auto;padding:0 18px 10px}
-.progress-label{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted);margin-bottom:6px;gap:8px;flex-wrap:wrap}
-.progress-label b{color:var(--ink)}
+/* ---------- 상단 바 ---------- */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1080px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.08rem;letter-spacing:-.02em;background:none;border:0;cursor:pointer;padding:6px 8px;border-radius:10px}
+.logo:hover{background:var(--surface)}
+.logo .em{font-size:1.25rem}
+.who{margin-left:auto;font-size:.88rem;font-weight:500;color:var(--muted);background:var(--surface);border:1px solid var(--line);padding:4px 12px;border-radius:999px}
+.progress{max-width:1080px;margin:0 auto;padding:0 20px 12px}
+.progress-label{display:flex;justify-content:space-between;font-size:.88rem;color:var(--muted);margin-bottom:8px;gap:8px;flex-wrap:wrap}
+.progress-label b{color:var(--ink);font-weight:700}
 .segs{display:flex;gap:4px}
-.seg{flex:1;height:8px;border-radius:4px;background:var(--dim)}
+.seg{flex:1;height:6px;border-radius:3px;background:var(--line)}
 .seg.done{background:var(--primary)}
 .seg.now{background:var(--amber)}
 
-/* ---------- layout ---------- */
-main{max-width:1080px;margin:0 auto;padding:22px 18px 120px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
-.stack>*+*{margin-top:16px}
+/* ---------- 레이아웃 ---------- */
+main{max-width:1080px;margin:0 auto;padding:28px 20px 120px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+.stack>*+*{margin-top:18px}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 @media (max-width:820px){.grid3{grid-template-columns:1fr}}
-@media (max-width:720px){.grid2{grid-template-columns:1fr} h1{font-size:1.6rem} h2{font-size:1.3rem} main{padding:16px 12px 120px} .card{padding:16px}}
+@media (max-width:720px){.grid2{grid-template-columns:1fr} h1{font-size:1.6rem} h2{font-size:1.25rem} main{padding:18px 14px 120px} .card{padding:18px}}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;transition:transform .08s, background .15s}
-.btn:hover{background:#f3ede1}
+/* ---------- 버튼 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:10px 18px;border-radius:10px;border:1px solid var(--line2);background:#fff;cursor:pointer;font-weight:700;transition:background .15s,border-color .15s,transform .08s}
+.btn:hover{background:var(--surface);border-color:#CED4DA}
 .btn:active{transform:translateY(1px)}
 .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
-.btn.primary:hover{background:var(--primary-d)}
+.btn.primary:hover{background:var(--primary-d);border-color:var(--primary-d)}
 .btn.amber{background:var(--amber);border-color:var(--amber);color:#fff}
-.btn.small{min-height:36px;padding:6px 12px;font-size:.9rem}
-.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
-.btn.ghost{background:transparent}
+.btn.amber:hover{background:#E67700;border-color:#E67700}
+.btn.small{min-height:38px;padding:6px 14px;font-size:.9rem}
+.btn[disabled]{opacity:.4;cursor:not-allowed;transform:none}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--surface);color:var(--ink)}
 
-/* bottom nav */
-.navbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,253,248,.97);border-top:1px solid var(--line);backdrop-filter:blur(6px)}
-.navbar-in{max-width:1080px;margin:0 auto;padding:10px 18px;display:flex;gap:10px;align-items:center}
+/* 하단 이동 바 */
+.navbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.97);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+.navbar-in{max-width:1080px;margin:0 auto;padding:10px 20px;display:flex;gap:10px;align-items:center}
 .navbar .spacer{flex:1}
 .navbar .hint{font-size:.85rem;color:var(--muted)}
+.navbar #nextBtn{min-width:120px}
 @media (max-width:560px){.navbar .hint{display:none}}
 
-/* ---------- start / hub ---------- */
-.hero{text-align:center;padding:12px 0 6px}
-.hero .scene{font-size:3rem;letter-spacing:.2em;margin-bottom:6px}
+/* ---------- 시작 / 허브 ---------- */
+.hero{text-align:center;padding:16px 0 4px}
+.hero .scene{font-size:2.6rem;letter-spacing:.25em;margin-bottom:10px}
 .hero p{color:var(--muted)}
-.form{max-width:520px;margin:18px auto 0}
+.form{max-width:520px;margin:20px auto 0}
 .fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-.field label{display:block;font-weight:600;font-size:.92rem;margin-bottom:4px}
-.field input,.field select{width:100%;min-height:48px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}
-.field input:focus,.field select:focus,textarea:focus{outline:3px solid #9ccfb6;border-color:var(--primary)}
-.sec-card{display:flex;flex-direction:column;gap:10px;text-align:left;cursor:pointer;position:relative;border:2px solid var(--line)}
-.sec-card:hover{border-color:var(--primary)}
-.sec-card .ico{font-size:2.4rem}
-.sec-card .code{font-size:.82rem;color:var(--muted)}
-.sec-card.locked{cursor:not-allowed;border-style:dashed;background:#faf7f0;color:var(--muted);box-shadow:none}
-.sec-card.locked:hover{border-color:var(--line)}
-.badge{display:inline-flex;align-items:center;gap:4px;font-size:.82rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--primary-l);color:var(--primary-d);width:max-content}
-.badge.amber{background:var(--amber-l);color:#9a5a0a}
-.badge.gray{background:#eee8dc;color:var(--muted)}
+.field label{display:block;font-weight:700;font-size:.9rem;margin-bottom:6px}
+.field input,.field select{width:100%;min-height:48px;border:1px solid var(--line2);border-radius:10px;padding:8px 12px;background:#fff}
+.field input:focus,.field select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-l)}
+.sec-card{display:flex;flex-direction:column;gap:10px;text-align:left;cursor:pointer;position:relative;border:1px solid var(--line);transition:border-color .15s,box-shadow .15s,transform .15s}
+.sec-card:hover{border-color:var(--primary);box-shadow:0 6px 18px rgba(12,166,120,.12);transform:translateY(-2px)}
+.sec-card .ico{width:52px;height:52px;border-radius:14px;background:var(--primary-l);display:grid;place-items:center;font-size:1.7rem}
+.sec-card[data-sec=sort] .ico{background:var(--blue-l)}
+.sec-card .code{font-size:.8rem;font-weight:700;color:var(--muted)}
+.sec-card.locked{cursor:not-allowed;border-style:dashed;background:var(--surface);color:var(--muted);box-shadow:none;transform:none}
+.sec-card.locked .ico{background:var(--line)}
+.sec-card.locked:hover{border-color:var(--line2);box-shadow:none}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--primary-l);color:var(--primary-d);width:max-content}
+.badge.amber{background:var(--amber-l);color:var(--amber-d)}
+.badge.gray{background:var(--surface);color:var(--muted);border:1px solid var(--line)}
 
-/* ---------- story dialog ---------- */
-.story{display:flex;gap:14px;align-items:flex-start;background:#26303A;color:#F4F1EA;border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
-.story .avatar{flex:none;width:56px;height:56px;border-radius:16px;background:#3C4C5B;display:grid;place-items:center;font-size:2rem}
-.story .name{font-family:'Jua',sans-serif;color:#9fe0bf;font-size:1rem}
-.story .lines p{margin:.2em 0;font-size:1.05rem}
+/* ---------- 스토리 대화창 ---------- */
+.story{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--primary);border-radius:var(--radius);padding:18px 20px}
+.story .avatar{flex:none;width:48px;height:48px;border-radius:50%;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:1.6rem}
+.story .name{font-weight:800;color:var(--primary-d);font-size:.92rem}
+.story .lines p{margin:.25em 0;font-size:1.04rem}
 .story .lines p.new{animation:fadein .35s ease}
-.story .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.story .btn{background:#3C4C5B;border-color:#566a7c;color:#fff;min-height:40px}
-.story .btn.primary{background:var(--primary);border-color:var(--primary)}
-.story.mini{padding:12px 16px}
-.story.mini .avatar{width:42px;height:42px;font-size:1.5rem;border-radius:12px}
+.story .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.story .btn{min-height:38px}
+.story.mini{padding:12px 16px;background:#fff}
+.story.mini .avatar{width:38px;height:38px;font-size:1.25rem}
 @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
-/* ---------- goals ---------- */
-.goals{display:grid;gap:12px}
-.goal{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.goal .n{flex:none;width:34px;height:34px;border-radius:10px;background:var(--primary);color:#fff;display:grid;place-items:center;font-family:'Jua',sans-serif;font-size:1.1rem}
-.goal.attitude .n{background:var(--amber)}
+/* ---------- 학습 목표 ---------- */
+.goals{display:grid;gap:10px}
+.goal{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.goal .n{flex:none;width:30px;height:30px;border-radius:8px;background:var(--primary-l);color:var(--primary-d);display:grid;place-items:center;font-weight:800;font-size:.95rem}
+.goal.attitude .n{background:var(--amber-l);color:var(--amber-d)}
 
-/* ---------- concept + reason ---------- */
-.concept{border:2px solid var(--primary);background:var(--primary-l);border-radius:var(--radius);padding:18px 20px}
-.concept .tag{font-family:'Jua',sans-serif;color:var(--primary-d);font-size:1.05rem;margin-bottom:4px}
-.concept p{font-size:1.06rem}
-.reason{background:var(--card);border:1px dashed #bdb3a1;border-radius:var(--radius);padding:18px 20px}
-.reason label{font-weight:700;display:block;margin-bottom:8px}
-textarea{width:100%;min-height:76px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical;background:#fff}
-.example{margin-top:12px;background:var(--blue-l);border-radius:12px;padding:12px 14px}
-.example b{color:var(--blue)}
+/* ---------- 개념 카드 + 이유 쓰기 ---------- */
+.concept{background:var(--primary-l);border-radius:var(--radius);padding:18px 20px;border:1px solid #C3FAE8}
+.concept .tag{font-weight:800;color:var(--primary-d);font-size:.95rem;margin-bottom:4px}
+.concept p{font-size:1.04rem}
+.reason{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+.reason label{font-weight:700;display:block;margin-bottom:10px}
+textarea{width:100%;min-height:80px;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;resize:vertical;background:#fff}
+.example{margin-top:12px;background:var(--blue-l);border-radius:10px;padding:12px 14px}
+.example b{color:var(--blue-d)}
 
-/* ---------- feedback ---------- */
-.msg{border-radius:12px;padding:12px 16px;font-weight:600}
+/* ---------- 피드백 메시지 ---------- */
+.msg{border-radius:10px;padding:12px 16px;font-weight:600}
 .msg.ok{background:var(--primary-l);color:var(--primary-d)}
-.msg.warn{background:var(--amber-l);color:#8a4f06}
-.msg.bad{background:var(--coral-l);color:#9b3424}
-.msg.info{background:var(--blue-l);color:#264d86}
+.msg.warn{background:var(--amber-l);color:var(--amber-d)}
+.msg.bad{background:var(--coral-l);color:var(--coral-d)}
+.msg.info{background:var(--blue-l);color:var(--blue-d)}
 
-/* ---------- zombie track ---------- */
-.ztrack{background:#2C3440;border-radius:14px;padding:12px 14px;color:#f1eee6}
-.ztrack .zlabel{display:flex;justify-content:space-between;gap:8px;font-size:.92rem;margin-bottom:8px;flex-wrap:wrap}
-.ztrack .zlabel b{color:#ffd28a}
-.zlane{position:relative;height:44px;display:flex;gap:3px;align-items:center}
-.zcell{flex:1;height:10px;border-radius:3px;background:#46525f}
-.zcell.passed{background:#6d8a4a}
-.zwho{position:absolute;top:0;font-size:1.9rem;line-height:44px;transition:left .35s ease;transform:translateX(-50%)}
-.zhome{flex:none;font-size:1.7rem;margin-left:6px}
-.ztrack.arrived{animation:shake .4s}
-.ztrack.arrived .zlabel b{color:#ff9b8a}
+/* ---------- 좀비 접근 표시 ---------- */
+.ztrack{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.ztrack .zlabel{display:flex;justify-content:space-between;gap:8px;font-size:.9rem;font-weight:600;color:var(--muted);margin-bottom:6px;flex-wrap:wrap}
+.ztrack .zlabel b{color:var(--coral)}
+.zlane{position:relative;height:40px;display:flex;gap:3px;align-items:center}
+.zcell{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.zcell.passed{background:#FFA8A8}
+.zwho{position:absolute;top:0;font-size:1.7rem;line-height:40px;transition:left .35s ease;transform:translateX(-50%)}
+.zhome{flex:none;font-size:1.5rem;margin-left:8px}
+.ztrack.arrived{animation:shake .4s;border-color:#FFC9C9;background:var(--coral-l)}
 @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 
-/* ---------- radio / guess ---------- */
+/* ---------- 주파수 맞히기 ---------- */
 .guess{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.guess input{width:130px;min-height:52px;font-size:1.3rem;text-align:center;border:2px solid var(--line);border-radius:12px}
+.guess input{width:130px;min-height:52px;font-size:1.3rem;font-weight:700;text-align:center;border:1px solid var(--line2);border-radius:10px}
+.guess input:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-l)}
 .hist{display:flex;flex-wrap:wrap;gap:6px}
-.hist .h{padding:4px 10px;border-radius:999px;background:#eee7da;font-size:.92rem;font-weight:600}
-.hist .h.up{background:var(--blue-l);color:#264d86}
-.hist .h.down{background:var(--amber-l);color:#8a4f06}
-.hist .h.hit{background:var(--primary);color:#fff}
-.radio{font-size:3rem;text-align:center}
+.hist .h{padding:4px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:.9rem;font-weight:700}
+.hist .h.up{background:var(--blue-l);border-color:#DBE4FF;color:var(--blue-d)}
+.hist .h.down{background:var(--amber-l);border-color:#FFEC99;color:var(--amber-d)}
+.hist .h.hit{background:var(--primary);border-color:var(--primary);color:#fff}
+.radio{font-size:2.6rem;text-align:center}
 
-/* ---------- boxes (search) ---------- */
-.target{display:inline-flex;align-items:center;gap:8px;background:var(--coral-l);color:#8c2e1f;border-radius:12px;padding:8px 14px;font-weight:700}
-.boxes{display:grid;grid-template-columns:repeat(10,1fr);gap:8px}
+/* ---------- 상자 (순차 탐색) ---------- */
+.target{display:inline-flex;align-items:center;gap:8px;background:var(--coral-l);color:var(--coral-d);border:1px solid #FFE3E3;border-radius:999px;padding:6px 14px;font-weight:700}
+.boxes{display:grid;grid-template-columns:repeat(10,1fr);gap:10px}
 @media (max-width:720px){.boxes{grid-template-columns:repeat(5,1fr)}}
-.box{aspect-ratio:1/1;border-radius:12px;border:2px solid #d2a35d;background:linear-gradient(#f6c983,#e9a54b);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:1.15rem;position:relative;padding:0;color:#5b3a10}
-.box .lid{font-size:1.5rem}
-.box:hover:not(.open){transform:translateY(-2px)}
-.box.open{background:#fff;border-color:var(--line);cursor:default;color:var(--ink)}
+.box{aspect-ratio:1/1;border-radius:12px;border:1.5px solid var(--box-b);background:var(--box);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:1.12rem;position:relative;padding:0;color:var(--box-ink);transition:transform .12s,box-shadow .12s}
+.box .lid{font-size:1.45rem}
+.box:hover:not(.open){transform:translateY(-2px);box-shadow:0 4px 10px rgba(253,126,20,.18)}
+.box.open{background:#fff;border-color:var(--line2);cursor:default;color:var(--ink)}
 .box.hit{background:var(--primary);border-color:var(--primary);color:#fff}
-.box.guide{outline:4px solid var(--amber);outline-offset:2px}
+.box.guide{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--amber)}
 
 .cells{display:grid;grid-template-columns:repeat(31,1fr);gap:4px}
 @media (max-width:900px){.cells{grid-template-columns:repeat(16,1fr)}}
-.cell{border-radius:8px;border:2px solid #9bb7d8;background:#dce8f6;min-height:62px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 0;position:relative}
-.cell .idx{font-size:.7rem;color:#516a88}
-.cell .val{font-weight:800;font-size:1rem}
-.cell.out{background:#ece8df;border-color:#ddd6c8;opacity:.45;cursor:not-allowed}
-.cell.open{background:#fff;border-color:#7a93b3}
-.cell.hit{background:var(--primary);border-color:var(--primary);color:#fff}
-.cell.hit .idx{color:#d8f0e4}
-.cell.mid{outline:3px solid var(--amber);outline-offset:1px;animation:pulse 1.2s infinite}
-.cell.mid::after{content:'가운데';position:absolute;bottom:-20px;font-size:.68rem;color:#9a5a0a;font-weight:700;white-space:nowrap}
-@keyframes pulse{50%{outline-color:#f7c77d}}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.86rem;color:var(--muted)}
+.cell{border-radius:8px;border:1.5px solid #BAC8FF;background:var(--blue-l);min-height:62px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 0;position:relative;transition:opacity .2s}
+.cell .idx{font-size:.68rem;font-weight:600;color:#748FFC}
+.cell .val{font-weight:800;font-size:1rem;color:var(--blue-d)}
+.cell.out{background:var(--surface);border-color:var(--line);opacity:.45;cursor:not-allowed}
+.cell.open{background:#fff;border-color:#91A7FF}
+.cell.hit{background:var(--primary);border-color:var(--primary)}
+.cell.hit .idx,.cell.hit .val{color:#fff}
+.cell.mid{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--amber);animation:pulse 1.2s infinite}
+.cell.mid::after{content:'가운데';position:absolute;bottom:-21px;font-size:.68rem;color:var(--amber-d);font-weight:800;white-space:nowrap}
+@keyframes pulse{50%{box-shadow:0 0 0 3px #fff,0 0 0 5px #FFE066}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{display:inline-block;width:16px;height:16px;border-radius:4px;border:1.5px solid #9bb7d8}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;border:1.5px solid #BAC8FF}
 
-/* ---------- simulation ---------- */
-.sim-ctrl{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+/* ---------- 시뮬레이션 ---------- */
+.sim-ctrl{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
 .sim-ctrl .field{min-width:160px}
 .sim-ctrl input[type=range]{width:100%;accent-color:var(--primary)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
 .panel h3{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.counter{font-family:'Jua',sans-serif;font-size:1.05rem;background:#25222e;color:#fff;border-radius:10px;padding:2px 12px}
-.panel canvas{width:100%;display:block;margin-top:10px;border-radius:8px}
-.panel .say{min-height:3.2em;font-size:.92rem;color:var(--muted);margin-top:8px}
-.panel.win{border:2px solid var(--primary)}
-.table{width:100%;border-collapse:collapse;font-size:.95rem;background:#fff;border-radius:12px;overflow:hidden}
-.table th,.table td{border:1px solid var(--line);padding:8px 10px;text-align:center}
-.table th{background:#efe8da}
+.counter{font-size:.92rem;font-weight:800;background:var(--ink);color:#fff;border-radius:8px;padding:2px 10px}
+.panel canvas{width:100%;display:block;margin-top:10px;border-radius:6px}
+.panel .say{min-height:3.2em;font-size:.9rem;color:var(--muted);margin-top:8px}
+.panel.win{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-l)}
+.table{width:100%;border-collapse:collapse;font-size:.94rem;background:#fff}
+.table th,.table td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:center}
+.table th{background:var(--surface);font-weight:700;color:var(--muted);font-size:.86rem}
 .table tr.hl td{background:var(--amber-l);font-weight:700}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:560px){.opts{grid-template-columns:1fr}}
-.opt{text-align:left;min-height:52px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer;font-weight:600}
-.opt:hover:not([disabled]){border-color:var(--primary)}
-.opt.sel{border-color:var(--blue);background:var(--blue-l)}
-.opt.right{border-color:var(--primary);background:var(--primary-l)}
-.opt.wrong{border-color:var(--coral);background:var(--coral-l)}
+.opt{text-align:left;min-height:52px;padding:10px 14px;border-radius:10px;border:1px solid var(--line2);background:#fff;cursor:pointer;font-weight:600;transition:border-color .15s,background .15s}
+.opt:hover:not([disabled]){border-color:var(--blue);background:var(--blue-l)}
+.opt.sel{border-color:var(--blue);background:var(--blue-l);box-shadow:0 0 0 2px #DBE4FF}
+.opt.right{border-color:var(--primary);background:var(--primary-l);color:var(--primary-d)}
+.opt.wrong{border-color:#FFA8A8;background:var(--coral-l);color:var(--coral-d)}
 .opt[disabled]{cursor:default}
 
-/* ---------- fill blanks ---------- */
+/* ---------- 빈칸 채우기 ---------- */
+.fill th{text-align:left;color:var(--ink)}
 .fill td{text-align:left;vertical-align:top}
-.fill select{min-height:40px;border-radius:10px;border:2px solid #b8c9e0;background:#f4f8fd;padding:4px 8px;max-width:100%}
+.fill select{min-height:40px;border-radius:8px;border:1px solid #BAC8FF;background:var(--blue-l);padding:4px 8px;max-width:100%;font-weight:600}
 .fill select.ok{border-color:var(--primary);background:var(--primary-l)}
-.fill select.no{border-color:var(--coral);background:var(--coral-l)}
-.mark{font-weight:700;font-size:.85rem;margin-left:4px}
+.fill select.no{border-color:#FFA8A8;background:var(--coral-l)}
+.mark{font-weight:700;font-size:.82rem;margin-left:4px}
 
-/* ---------- quiz ---------- */
-.q{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
-.q .qn{font-family:'Jua',sans-serif;color:var(--primary-d)}
-.q .prompt{font-weight:700;margin:4px 0 12px;font-size:1.05rem}
-.q .expl{margin-top:12px;border-radius:12px;padding:12px 14px}
+/* ---------- 형성평가 ---------- */
+.q{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px}
+.q .qn{font-weight:800;font-size:.9rem;color:var(--primary-d)}
+.q .prompt{font-weight:700;margin:4px 0 14px;font-size:1.05rem}
+.q .expl{margin-top:12px;border-radius:10px;padding:12px 14px}
 .q .expl.ok{background:var(--primary-l)}
 .q .expl.bad{background:var(--coral-l)}
-.q .qtag{font-size:.78rem;color:var(--muted);float:right}
+.q .qtag{font-size:.76rem;font-weight:600;color:var(--muted);float:right;background:var(--surface);border-radius:999px;padding:2px 10px}
 .check{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.check span{padding:4px 10px;border-radius:999px;font-size:.88rem;font-weight:700}
-.check .y{background:var(--primary-l);color:var(--primary-d)}
-.check .n{background:#eee7da;color:var(--muted)}
+.check span{padding:4px 10px;border-radius:999px;font-size:.86rem;font-weight:700}
+.check .y{background:#fff;color:var(--primary-d);border:1px solid #96F2D7}
+.check .n{background:#fff;color:var(--muted);border:1px solid var(--line2)}
 
-/* ---------- sorting tiles ---------- */
-.tiles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:flex-end;padding:20px 4px 8px;min-height:120px}
-.tile{width:62px;height:70px;border-radius:12px;border:2.5px solid #d2a35d;background:linear-gradient(#f6c983,#e9a54b);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:1.35rem;cursor:pointer;position:relative;transition:transform .2s, background .2s;color:#5b3a10;padding:0}
-.tile small{font-size:.66rem;font-weight:700;opacity:.8}
+/* ---------- 정렬 상자 타일 ---------- */
+.tiles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:flex-end;padding:22px 4px 8px;min-height:120px}
+.tile{width:60px;height:68px;border-radius:12px;border:1.5px solid var(--box-b);background:var(--box);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;cursor:pointer;position:relative;transition:transform .2s,background .2s,box-shadow .2s;color:var(--box-ink);padding:0}
+.tile small{font-size:.62rem;font-weight:700;opacity:.75}
 .tile:hover:not([disabled]){transform:translateY(-3px)}
-.tile.sel{outline:4px solid var(--blue);outline-offset:2px;transform:translateY(-6px)}
-.tile.fixed{background:var(--primary-l);border-color:var(--primary);color:var(--primary-d)}
-.tile.pair{outline:4px solid var(--amber);outline-offset:2px}
-.tile.key{transform:translateY(-22px);outline:4px solid var(--blue);outline-offset:2px}
+.tile.sel{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue);transform:translateY(-6px)}
+.tile.fixed{background:var(--primary-l);border-color:#63E6BE;color:var(--primary-d)}
+.tile.pair{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--amber)}
+.tile.key{transform:translateY(-22px);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue)}
 .tile.hintme{animation:wiggle .5s 2}
 .tile[disabled]{cursor:default}
 .tile.ghost{background:transparent;border-style:dashed;color:transparent}
 @keyframes wiggle{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
 @media (max-width:560px){.tile{width:38px;height:54px;font-size:1.05rem;border-radius:9px}.tiles{gap:4px;padding:18px 0 6px}}
-.slot{width:26px;height:70px;border-radius:8px;border:2px dashed #8aa7cc;background:#eef4fb;cursor:pointer;display:grid;place-items:center;color:#3a69b0;font-weight:800;padding:0}
-.slot:hover{background:#d8e6f7}
+.slot{width:24px;height:68px;border-radius:8px;border:1.5px dashed #91A7FF;background:var(--blue-l);cursor:pointer;display:grid;place-items:center;color:var(--blue);font-weight:800;padding:0}
+.slot:hover{background:#DBE4FF}
 @media (max-width:560px){.slot{width:14px;height:54px;border-radius:6px}}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
-.tabs .t{padding:6px 14px;border-radius:999px;background:#eee7da;font-weight:700;font-size:.92rem}
-.tabs .t.now{background:var(--amber);color:#fff}
-.tabs .t.done{background:var(--primary);color:#fff}
+.tabs .t{padding:6px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:.9rem;color:var(--muted)}
+.tabs .t.now{background:var(--amber-l);border-color:#FFE066;color:var(--amber-d)}
+.tabs .t.done{background:var(--primary-l);border-color:#96F2D7;color:var(--primary-d)}
 .stats{display:flex;gap:10px;flex-wrap:wrap}
-.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-weight:700}
-.stat b{font-family:'Jua',sans-serif;font-size:1.2rem;color:var(--primary-d);margin-left:6px}
-.rule{background:#fff;border-left:5px solid var(--amber);border-radius:10px;padding:10px 14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 14px;font-weight:600;font-size:.92rem;color:var(--muted)}
+.stat b{font-weight:800;font-size:1.15rem;color:var(--ink);margin-left:6px}
+.rule{background:var(--amber-l);border-radius:10px;padding:12px 16px;border:1px solid #FFEC99}
 
-/* ---------- report ---------- */
-.report .big{font-family:'Jua',sans-serif;font-size:2.6rem;color:var(--primary-d)}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 18px}
+/* ---------- 리포트 ---------- */
+.report .big{font-weight:800;font-size:2.6rem;letter-spacing:-.03em;color:var(--primary-d)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 18px}
 .kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:700}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{padding:4px 12px;border-radius:999px;background:var(--coral-l);color:#9b3424;font-weight:700;font-size:.9rem}
-.chip.ok{background:var(--primary-l);color:var(--primary-d)}
+.chip{padding:4px 12px;border-radius:999px;background:var(--coral-l);color:var(--coral-d);font-weight:700;font-size:.88rem;border:1px solid #FFE3E3}
+.chip.ok{background:var(--primary-l);color:var(--primary-d);border-color:#C3FAE8}
 .codebox{width:100%;font-family:ui-monospace,Menlo,monospace;font-size:.75rem;min-height:70px}
-.cert{background:#fffaf0;border:6px double #c9a35a;border-radius:18px;padding:28px;text-align:center}
-.cert h2{font-size:2rem;color:#7a5512}
-.cert .seal{font-size:3rem}
-.path{display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:6px 14px;border-radius:999px}
-.path.p1{background:var(--coral-l);color:#9b3424}
-.path.p2{background:var(--amber-l);color:#8a4f06}
-.path.p3{background:var(--blue-l);color:#264d86}
-.halve{display:flex;flex-direction:column;gap:4px;font-family:ui-monospace,Menlo,monospace;font-size:.92rem;max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+.cert{background:#fff;border:1px solid var(--line);border-top:6px solid var(--primary);border-radius:var(--radius);padding:32px;text-align:center;box-shadow:var(--shadow)}
+.cert h2{font-size:2rem;color:var(--primary-d)}
+.cert .seal{font-size:2.6rem}
+.path{display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:5px 14px;border-radius:999px}
+.path.p1{background:var(--coral-l);color:var(--coral-d)}
+.path.p2{background:var(--amber-l);color:var(--amber-d)}
+.path.p3{background:var(--blue-l);color:var(--blue-d)}
+.halve{display:flex;flex-direction:column;gap:4px;font-family:ui-monospace,Menlo,monospace;font-size:.9rem;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px}
 .halve div{display:flex;gap:10px;align-items:center}
-.halve .bar{height:10px;background:var(--primary);border-radius:4px;min-width:2px}
-.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#25222e;color:#fff;padding:10px 18px;border-radius:12px;z-index:50;font-weight:600;animation:fadein .2s}
+.halve .bar{height:8px;background:var(--primary);border-radius:4px;min-width:2px}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;z-index:50;font-weight:600;animation:fadein .2s}
+
+/* ---------- 출처 ---------- */
+.credits{margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+.credits summary{cursor:pointer;font-weight:700;color:var(--muted);min-height:32px;display:flex;align-items:center}
+.credits .kv{margin:10px 0 4px;gap:6px 14px}
+.credits dd{font-weight:400}
+
+/* ---------- 확장 섹션 · 알고리즘 작동 보기 ---------- */
+.sec-card[data-view] .ico{background:var(--amber-l)}
+.spread-row{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.vw-pick{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.vw-group{display:flex;align-items:center;gap:10px}
+.vw-gl{font-size:.82rem;font-weight:800;color:var(--muted)}
+.pills{display:inline-flex;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.pills button{border:0;background:transparent;padding:6px 14px;border-radius:9px;font-weight:700;color:var(--muted);cursor:pointer;min-height:38px}
+.pills button:hover{color:var(--ink)}
+.pills button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:var(--shadow);outline:1.5px solid var(--primary)}
+.vw-trow select{min-height:40px;border:1px solid var(--line2);border-radius:8px;padding:0 10px;background:#fff;font-weight:600}
+.vw-stage{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:44px 16px 18px;overflow:hidden}
+.vw-cells{display:grid;grid-template-columns:repeat(15,1fr);gap:6px}
+@media (max-width:720px){.vw-cells{grid-template-columns:repeat(8,1fr);row-gap:34px}}
+.vw-cell{position:relative;border:1.5px solid #BAC8FF;background:var(--blue-l);border-radius:10px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .25s,box-shadow .25s,background .25s}
+.vw-cell .v{font-weight:800;font-size:1.05rem;color:var(--blue-d)}
+.vw-cell .i{font-size:.66rem;font-weight:600;color:#748FFC}
+.vw-cell.dim{opacity:.3}
+.vw-cell.cur{background:var(--amber-l);border-color:#FFD43B;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--amber)}
+.vw-cell.cur .v{color:var(--amber-d)}
+.vw-cell.found{background:var(--primary);border-color:var(--primary);box-shadow:0 0 0 3px #fff,0 0 0 6px #63E6BE}
+.vw-cell.found .v,.vw-cell.found .i{color:#fff}
+.vw-mark{position:absolute;top:-26px;font-size:.7rem;font-weight:800;color:var(--muted);white-space:nowrap}
+.vw-mark.m{color:var(--amber-d)}
+.vw-bars{position:relative;height:250px}
+.vw-bar{position:absolute;bottom:0;border-radius:8px 8px 0 0;background:var(--box);border:1.5px solid var(--box-b);border-bottom:0;transition:left .4s ease,transform .3s ease,background .2s,height .3s}
+.vw-bar .t{position:absolute;top:-28px;left:50%;transform:translateX(-50%);font-weight:800;font-size:1rem;color:var(--box-ink)}
+.vw-bar.cmp{background:#DBE4FF;border-color:var(--blue)}
+.vw-bar.cmp .t{color:var(--blue-d)}
+.vw-bar.swp{background:#FFC9C9;border-color:var(--coral)}
+.vw-bar.swp .t{color:var(--coral-d)}
+.vw-bar.fixed{background:#C3FAE8;border-color:var(--primary)}
+.vw-bar.fixed .t{color:var(--primary-d)}
+.vw-bar.key{transform:translateY(-34px);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue)}
+.vw-bar.min{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--amber)}
+.vw-bar .lb{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:.66rem;font-weight:800;background:#fff;border:1px solid var(--line2);border-radius:999px;padding:1px 6px;white-space:nowrap}
+.vw-now{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+.vw-log{flex:1;min-width:240px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:10px;padding:12px 16px;font-weight:600;min-height:3.2em}
+.vw-step{display:inline-block;font-size:.75rem;font-weight:800;color:var(--muted);background:var(--surface);border-radius:999px;padding:1px 8px;margin-right:6px}
+.vw-cnt{align-items:center}
+.vw-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vw-hist summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.vw-hist ol{max-height:220px;overflow:auto;margin:12px 0 0;padding:4px 8px 4px 34px;font-size:.9rem;color:var(--muted)}
+.vw-hist li{padding:2px 0}
+.vw-hist li.now{color:var(--ink);font-weight:700}
 
 </style>
 </head>
@@ -280,6 +348,18 @@ textarea{width:100%;min-height:76px;border:1.5px solid var(--line);border-radius
 const CONFIG = {
   SCRIPT_URL: '',          // 예: 'https://script.google.com/macros/s/XXXX/exec'
   ZOMBIE: '🧟',            // 무서워하는 학생이 많으면 '🌊'(재난) 등으로 바꿔도 됩니다
+  // 출처·만든 사람 (허브와 시작 화면 아래에 표시됩니다)
+  CREDITS: {
+    author: '정세은',                       // 설계·제작자 (빼려면 '' 로)
+    madeWith: '바이브 코딩 — AI 활용: Claude(Anthropic)로 제작했으며, 최종 판단과 검토는 제작자가 했습니다.',
+    subject: '고등학교 『정보』 (2022 개정 교육과정) · 알고리즘과 프로그래밍',
+    standards: ['[12정03-02] 정렬 알고리즘', '[12정03-03] 탐색 알고리즘'],
+    sources: [
+      '교육부(2022), 2022 개정 교육과정 정보과 교육과정(교육부 고시 제2022-33호)',
+      '세종특별자치시교육청, 「2022 개정 교육과정에 따른 최소 성취수준 보장지도 자료(정보)」 — 성취기준 요약 참고',
+    ],
+    assets: '그림: 시스템 이모지 · 글꼴: Noto Sans KR (Google Fonts, SIL Open Font License)',
+  },
 };
 
 /* ---------------- 유틸 ---------------- */
@@ -321,6 +401,19 @@ function renderTop(progress) {
 }
 function bindTop(root) { const b = $('[data-act=hub]', root); if (b) b.onclick = () => { if (S.student) goHub(); }; }
 
+/* ---------------- 출처 표기 ---------------- */
+function creditsBlock(open = false) {
+  const c = CONFIG.CREDITS; if (!c) return '';
+  return `<details class="credits"${open ? ' open' : ''}><summary>📚 출처 및 만든 사람</summary><dl class="kv small">
+    ${c.subject ? `<dt>교과</dt><dd>${esc(c.subject)}</dd>` : ''}
+    ${c.standards && c.standards.length ? `<dt>성취기준</dt><dd>${c.standards.map(esc).join('<br>')}</dd>` : ''}
+    ${c.sources && c.sources.length ? `<dt>출처</dt><dd>${c.sources.map(esc).join('<br>')}</dd>` : ''}
+    ${c.author ? `<dt>설계·제작</dt><dd>${esc(c.author)}</dd>` : ''}
+    ${c.madeWith ? `<dt>제작 방식·AI 활용</dt><dd>${esc(c.madeWith)}</dd>` : ''}
+    ${c.assets ? `<dt>그림·글꼴</dt><dd>${esc(c.assets)}</dd>` : ''}
+  </dl></details>`;
+}
+
 /* ---------------- 시작 화면 ---------------- */
 function goStart() {
   S.view = 'start'; save();
@@ -334,14 +427,15 @@ function goStart() {
     <form class="form stack" id="startForm" autocomplete="off">
       <div class="fields">
         <div class="field"><label for="fGrade">학년</label><select id="fGrade"><option value="">선택</option><option>1</option><option>2</option><option>3</option></select></div>
-        <div class="field"><label for="fCls">반</label><input id="fCls" type="number" min="1" max="30" inputmode="numeric" placeholder="예: 3"></div>
-        <div class="field"><label for="fNum">번호</label><input id="fNum" type="number" min="1" max="60" inputmode="numeric" placeholder="예: 15"></div>
+        <div class="field"><label for="fCls">반</label><input id="fCls" type="text" inputmode="numeric" maxlength="3" placeholder="예: 3"></div>
+        <div class="field"><label for="fNum">번호</label><input id="fNum" type="text" inputmode="numeric" maxlength="3" placeholder="예: 15"></div>
       </div>
-      <div class="field"><label for="fCode">수업 코드 <span class="muted small">(선생님이 알려 준 코드)</span></label><input id="fCode" type="text" placeholder="예: ZOMBIE3"></div>
+      <div class="field"><label for="fCode">수업 코드 <span class="muted small">(선생님이 알려 준 코드)</span></label><input id="fCode" type="text" maxlength="20" placeholder="예: ZOMBIE3"></div>
+      <div id="fErr" class="msg warn hidden" role="alert"></div>
       <p class="small muted">🔒 이름은 입력하지 않아요. 학습 결과는 선생님만 볼 수 있어요.</p>
       <button class="btn primary" id="startBtn" type="submit" disabled style="width:100%">생존 대원으로 등록하기 ▶</button>
     </form>
-  </div></main>`;
+  </div>${creditsBlock(true)}</main>`;
   bindTop(app());
   const f = $('#startForm'); const btn = $('#startBtn');
   const ids = ['fGrade', 'fCls', 'fNum', 'fCode'];
@@ -351,7 +445,16 @@ function goStart() {
   check();
   f.onsubmit = e => {
     e.preventDefault(); if (btn.disabled) return;
-    const st = { grade: $('#fGrade').value, cls: String(+$('#fCls').value), num: String(+$('#fNum').value), code: $('#fCode').value.trim() };
+    const err = $('#fErr'); const bad = (t, id) => { err.textContent = t; err.classList.remove('hidden'); $('#' + id).focus(); $('#' + id).select && $('#' + id).select(); };
+    const cls = $('#fCls').value.trim(), num = $('#fNum').value.trim();
+    // 반·번호: 숫자만, 정해진 범위 안에서
+    if (!/^\d+$/.test(cls)) return bad('반은 숫자로만 입력하세요. (문자·소수·기호는 안 돼요)', 'fCls');
+    if (+cls < 1 || +cls > 30) return bad('반은 1부터 30 사이로 입력하세요.', 'fCls');
+    if (!/^\d+$/.test(num)) return bad('번호는 숫자로만 입력하세요. (문자·소수·기호는 안 돼요)', 'fNum');
+    if (+num < 1 || +num > 60) return bad('번호는 1부터 60 사이로 입력하세요.', 'fNum');
+    if (/\s/.test($('#fCode').value.trim())) return bad('수업 코드에는 띄어쓰기를 넣지 않아요.', 'fCode');
+    err.classList.add('hidden');
+    const st = { grade: $('#fGrade').value, cls: String(+cls), num: String(+num), code: $('#fCode').value.trim() };
     if (S.student && (S.student.grade !== st.grade || S.student.cls !== st.cls || S.student.num !== st.num)) S.sec = {}; // 학생이 바뀌면 기록 초기화
     S.student = st; save(); goHub();
   };
@@ -374,13 +477,15 @@ function goHub() {
     <div class="grid3">
       ${card('search')}
       ${card('sort')}
-      <div class="card sec-card locked" aria-disabled="true"><span class="ico" aria-hidden="true">🔒</span><span class="code">확장 섹션</span><h2>준비 중</h2><span>다른 알고리즘 임무가 곧 추가될 예정이에요.</span><span class="badge gray">Coming soon</span></div>
+      <button class="card sec-card" data-view="viewer"><span class="ico" aria-hidden="true">🎬</span><span class="code">확장 섹션</span><h2>알고리즘 작동 보기</h2><span>탐색·정렬 알고리즘이 어떤 순서로 비교하고 이동하는지 한 단계씩 관찰해요.</span><span class="badge amber">언제든 보기</span></button>
     </div>
     ${allDone ? `<div class="row"><button class="btn amber" id="certBtn">🎖️ 생존 인증서 보기</button></div>` : ''}
     <p class="small muted">학생이 바뀌었나요? <button class="btn small ghost" id="changeStu">학생 정보 다시 입력</button></p>
+    ${creditsBlock()}
   </main>`;
   bindTop(app());
   $$('[data-sec]').forEach(b => b.onclick = () => { const id = b.dataset.sec; const ss = secState(id); save(); goStep(id, ss.complete ? 0 : ss.step); });
+  $('[data-view=viewer]').onclick = () => goViewer();
   $('#changeStu').onclick = () => goStart();
   const cb = $('#certBtn'); if (cb) cb.onclick = () => showCert();
 }
@@ -469,7 +574,7 @@ function conceptReason(root, { key, tag = '개념 카드', card, q, example }, c
 function zombieTrack(max) {
   const el = h(`<div class="ztrack" role="status" aria-live="polite"><div class="zlabel"><span>${CONFIG.ZOMBIE} 좀비가 다가오고 있어요</span><span>남은 거리 <b class="zleft">${max}칸</b></span></div>
     <div class="zlane"><div style="flex:1;position:relative;display:flex;gap:3px;align-items:center;height:44px">${'<span class="zcell"></span>'.repeat(max)}<span class="zwho" aria-hidden="true">${CONFIG.ZOMBIE}</span></div><span class="zhome" aria-hidden="true">🏠</span></div>
-    <div class="zmsg small hidden" style="margin-top:6px;color:#ffd2c8;font-weight:700"></div></div>`);
+    <div class="zmsg small hidden" style="margin-top:6px;color:#E03131;font-weight:700"></div></div>`);
   let used = 0;
   const cells = $$('.zcell', el), who = $('.zwho', el), left = $('.zleft', el), msg = $('.zmsg', el);
   const draw = () => {
@@ -670,7 +775,7 @@ function showCert() {
     <p style="font-size:1.15rem"><b>${st.grade}학년 ${st.cls}반 ${st.num}번</b> 생존 대원은</p>
     <p>보급품 상자를 <b>탐색</b>하고 창고를 <b>정렬</b>하여<br>모든 대원을 무사히 구조 헬기에 태웠기에 이 인증서를 드립니다.</p>
     <div class="row" style="justify-content:center"><span class="badge">🔎 탐색 ${sc('search')}</span><span class="badge">🗂️ 정렬 ${sc('sort')}</span></div>
-    <p class="muted">${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. · 대피소 관리 AI 세이프 🤖</p>
+    <p class="muted">${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}. · 대피소 관리 AI 세이프 🤖</p>${CONFIG.CREDITS && CONFIG.CREDITS.author ? `<p class="small muted">코스웨어 설계·제작: ${esc(CONFIG.CREDITS.author)}</p>` : ''}
   </div><div class="row"><button class="btn primary" id="toHub">허브로 돌아가기</button></div></main>`;
   bindTop(app()); $('#toHub').onclick = goHub;
 }
@@ -696,16 +801,16 @@ const midOf = (lo, hi) => Math.floor((lo + hi) / 2); // 범위가 짝수면 왼�
 
 const SEARCH_CONCEPT = {
   1: { tag: '1단계 · 범위를 반씩 줄이는 전략', card: '가운데 숫자부터 말하면 힌트를 들을 때마다 범위가 반으로 줄어요. 이 전략은 3단계에서 다시 나와요.', q: '어떤 전략으로 숫자를 골랐나요?', example: '처음에 50처럼 가운데 숫자를 말하고, ‘업’이면 위쪽 절반, ‘다운’이면 아래쪽 절반의 가운데를 다시 말했다.' },
-  2: { tag: '2단계 · 순차 탐색', card: '앞에서부터 하나씩 차례로 확인하는 방법을 <b>순차 탐색</b>이라고 해요. 데이터에 순서가 없으면 이 방법밖에 없고, 상자가 n개면 최대 n번 열어야 해요.', q: '상자를 열 순서를 똑똑하게 정할 방법이 있었나요? 없었다면 왜 그런가요?', example: '없었다. 상자 번호가 뒤죽박죽이라 열어 본 상자가 다른 상자의 위치에 대해 아무것도 알려 주지 않기 때문이다.' },
-  3: { tag: '3단계 · 이진 탐색과 정렬 조건', card: '정렬된 데이터에서 가운데를 확인하고, 찾는 값이 더 크면 오른쪽 절반만, 작으면 왼쪽 절반만 남기는 방법이 <b>이진 탐색</b>이에요. 1단계 주파수 맞히기에서 쓴 전략과 같은 원리예요.', q: '왜 가운데 칸부터 열었나요? 2단계 상자에서는 이 방법을 쓸 수 없었던 이유는 무엇인가요?', example: '가운데를 열면 결과와 상관없이 절반을 한 번에 지울 수 있기 때문이다. 2단계 상자는 번호순이 아니어서, 가운데를 열어도 찾는 상자가 어느 쪽에 있는지 알 수 없었다.' },
+  2: { tag: '2단계 · 순차 탐색', card: '앞에서부터 하나씩 차례로 비교하는 방법을 <b>순차 탐색</b>이라고 해요. 데이터에 순서가 없으면 이 방법밖에 없고, 상자가 n개면 최대 n번 비교해야 해요.', q: '상자를 열 순서를 똑똑하게 정할 방법이 있었나요? 없었다면 왜 그런가요?', example: '없었다. 상자 번호가 뒤죽박죽이라 열어 본 상자가 다른 상자의 위치에 대해 아무것도 알려 주지 않기 때문이다.' },
+  3: { tag: '3단계 · 이진 탐색과 정렬 조건', card: '정렬된 데이터에서 가운데 값과 비교해, 찾는 값이 더 크면 오른쪽 절반만, 작으면 왼쪽 절반만 남기는 방법이 <b>이진 탐색</b>이에요. 1단계 주파수 맞히기에서 쓴 전략과 같은 원리예요.', q: '왜 가운데 칸부터 열었나요? 2단계 상자에서는 이 방법을 쓸 수 없었던 이유는 무엇인가요?', example: '가운데를 열면 결과와 상관없이 절반을 한 번에 지울 수 있기 때문이다. 2단계 상자는 번호순이 아니어서, 가운데를 열어도 찾는 상자가 어느 쪽에 있는지 알 수 없었다.' },
   4: { tag: '4단계 · 효율성 (비교 횟수의 증가)', card: '창고가 2배가 되면 순차 탐색의 최대 횟수는 2배가 되지만, 이진 탐색은 1번만 늘어요. 데이터가 많을수록 두 방법의 차이가 커져요.', q: '예측과 결과가 달랐다면 왜 그런지 써 보세요. (같았다면 그렇게 예측한 이유를 써 보세요.)', example: '창고가 2배가 되어도 이진 탐색은 한 번 비교하면 절반이 지워져 원래 크기로 돌아가므로, 비교가 1번만 늘어난다.' },
   5: { tag: '5단계 · 상황에 맞는 탐색 고르기', card: '순차 탐색은 어떤 데이터에도 쓸 수 있고, 이진 탐색은 정렬된 데이터에서만 쓸 수 있지만 훨씬 빨라요.', q: '두 탐색 중 하나를 골라야 한다면 무엇을 기준으로 고를까요?', example: '데이터가 정렬되어 있는지, 데이터가 얼마나 많은지, 몇 번이나 찾아야 하는지를 보고 고른다.' },
 };
 
 const SEARCH_Q = [
-  { id: 'q1', tag: '순차 과정', prompt: '뒤죽박죽 쌓인 상자 20개에서 순차 탐색으로 백신을 찾을 때, 최대 몇 개를 열어야 할까요?', options: ['1개', '5개', '10개', '20개'], answer: 3, expl: '순서가 없으면 하나씩 열어야 하고, 백신이 맨 끝에 있으면 20개를 모두 열어야 해요.' },
+  { id: 'q1', tag: '순차 과정', prompt: '뒤죽박죽 쌓인 상자 20개에서 순차 탐색으로 백신을 찾을 때, 최대 비교 횟수는?', options: ['1번', '5번', '10번', '20번'], answer: 3, expl: '순서가 없으면 하나씩 비교해야 하고, 백신이 맨 끝에 있으면 20번 모두 비교해야 해요.' },
   { id: 'q2', tag: '이진 조건', prompt: '이진 탐색을 쓰려면 데이터가 어떤 상태여야 할까요?', options: ['정렬되어 있어야 한다', '개수가 짝수여야 한다', '개수가 100개 이하여야 한다', '같은 값이 여러 개 있어야 한다'], answer: 0, expl: '가운데 값과 비교해 반을 버리려면 작은 값과 큰 값이 각각 한쪽에 모여 있어야 해요.' },
-  { id: 'q3', tag: '이진 과정', prompt: '창고 번호 [3, 8, 12, 17, 21, 25, 30]에서 이진 탐색으로 25를 찾을 때, <u>두 번째로</u> 확인하는 번호는?', options: ['17', '21', '25', '30'], answer: 2, expl: '7칸의 가운데는 17이에요. 25가 더 크니 오른쪽 [21, 25, 30]만 남고, 그 가운데인 25를 두 번째로 확인해요.' },
+  { id: 'q3', tag: '이진 과정', prompt: '창고 번호 [3, 8, 12, 17, 21, 25, 30]에서 이진 탐색으로 25를 찾을 때, <u>두 번째로</u> 비교하는 값은?', options: ['17', '21', '25', '30'], answer: 2, expl: '7칸의 가운데는 17이에요. 25가 더 크니 오른쪽 [21, 25, 30]만 남고, 그 가운데인 25와 두 번째로 비교해요.' },
   { id: 'q4', tag: '효율성', prompt: '창고 칸이 2배로 늘면 이진 탐색의 최대 비교 횟수는 어떻게 될까요?', options: ['2배가 된다', '변하지 않는다', '1번 늘어난다', '절반이 된다'], answer: 2, expl: '2배가 된 창고도 한 번 비교하면 원래 크기로 줄어들기 때문에 1번만 늘어요.' },
   { id: 'q5', tag: '상황 적용', prompt: '방금 도착한 보급품 목록(정렬 안 됨)에서 한 가지만 찾는다면 어떤 방법이 적합할까요?', options: ['이진 탐색', '순차 탐색', '정렬한 뒤 이진 탐색', '어떤 방법으로도 찾을 수 없다'], answer: 1, expl: '정렬되지 않은 목록에는 이진 탐색을 쓸 수 없고, 한 번 찾자고 정렬부터 하면 오히려 더 오래 걸려요.' },
 ];
@@ -725,7 +830,7 @@ const SEARCH_POOL = {
     { tag: '이진 조건', prompt: '이진 탐색이 가운데 값과 비교한 뒤 절반을 버려도 되는 까닭은?', options: ['데이터 개수가 항상 홀수라서', '찾는 값이 항상 가운데 있어서', '데이터가 정렬되어 있어 찾는 값이 어느 쪽에 있는지 알 수 있어서', '버린 쪽은 나중에 다시 찾아서'], answer: 2, expl: '정렬되어 있으면 가운데보다 큰 값은 모두 오른쪽, 작은 값은 모두 왼쪽에 있어요.' },
   ],
   '이진 과정': [
-    { tag: '이진 과정', prompt: '[4, 9, 15, 22, 31, 40, 47]에서 이진 탐색으로 15를 찾을 때, 확인하는 번호를 순서대로 고르면?', options: ['4 → 9 → 15', '22 → 15', '22 → 9 → 15', '31 → 22 → 15'], answer: 2, expl: '가운데 22 확인 → 15가 더 작으니 [4, 9, 15]만 남고 가운데 9 확인 → 15가 더 크니 15 확인.' },
+    { tag: '이진 과정', prompt: '[4, 9, 15, 22, 31, 40, 47]에서 이진 탐색으로 15를 찾을 때, 비교하는 값을 순서대로 고르면?', options: ['4 → 9 → 15', '22 → 15', '22 → 9 → 15', '31 → 22 → 15'], answer: 2, expl: '가운데 22와 비교 → 15가 더 작으니 [4, 9, 15]만 남고 가운데 9와 비교 → 15가 더 크니 15와 비교.' },
     { tag: '이진 과정', prompt: '1~100 주파수 맞히기에서 이진 탐색 전략으로 <u>처음</u> 말할 숫자는? (범위가 짝수면 왼쪽 가운데)', options: ['1', '25', '50', '100'], answer: 2, expl: '1~100의 가운데는 50과 51 사이예요. 왼쪽 가운데 규칙에 따라 50을 말해요.' },
   ],
   '효율성': [
@@ -741,7 +846,7 @@ const SEARCH_POOL = {
 /* ---------- 활동: 순차 탐색 (뒤죽박죽 상자) ---------- */
 function sequentialActivity(root, { n = 20, zmax = 20, guided = false, onFinish }) {
   const nums = sampleDistinct(n, 10, 99); const target = nums[rand(0, n - 1)];
-  const el = h(`<div class="card stack"><div class="row" style="justify-content:space-between"><span class="target">💉 백신이 든 상자 번호: ${target}번</span><span class="stat">연 상자 <b class="cnt">0</b></span></div>
+  const el = h(`<div class="card stack"><div class="row" style="justify-content:space-between"><span class="target">💉 백신이 든 상자 번호: ${target}번</span><span class="stat">비교 횟수 <b class="cnt">0</b></span></div>
     ${guided ? `<div class="rule">👉 <b>순차 탐색 규칙</b>: 맨 앞(왼쪽 위)부터 <b>차례대로</b> 하나씩 열어요. 빛나는 상자를 눌러 보세요.</div>` : '<p class="muted small">상자를 눌러 열면 번호가 보여요. 백신 상자를 찾아보세요!</p>'}
     <div class="boxes">${nums.map((v, i) => `<button class="box" data-i="${i}" aria-label="${i + 1}번째 상자 (닫힘)"><span class="lid" aria-hidden="true">📦</span></button>`).join('')}</div>
     <div class="fb"></div></div>`);
@@ -753,14 +858,14 @@ function sequentialActivity(root, { n = 20, zmax = 20, guided = false, onFinish 
   markGuide();
   boxes.forEach(b => b.onclick = () => {
     const i = +b.dataset.i; if (found || b.classList.contains('open')) return;
-    if (guided && i !== nextIdx) { fb.innerHTML = '<div class="msg warn">순차 탐색은 건너뛰지 않고 앞에서부터 차례대로 확인해요. 빛나는 상자를 열어 보세요.</div>'; return; }
+    if (guided && i !== nextIdx) { fb.innerHTML = '<div class="msg warn">순차 탐색은 건너뛰지 않고 앞에서부터 차례대로 비교해요. 빛나는 상자를 열어 보세요.</div>'; return; }
     opened++; cnt.textContent = opened; zt.step();
     b.classList.add('open'); b.innerHTML = `<span>${nums[i]}</span>`; b.setAttribute('aria-label', `${i + 1}번째 상자: ${nums[i]}번`);
     nextIdx = i + 1;
     if (nums[i] === target) {
       found = true; b.classList.add('hit'); b.innerHTML = `<span aria-hidden="true">💉</span><span>${nums[i]}</span>`;
       boxes.forEach(x => { if (!x.classList.contains('open')) x.disabled = true; });
-      fb.innerHTML = `<div class="msg ok">백신 발견! 상자 <b>${opened}개</b>를 열었어요. 순서가 없으면 하나씩 열어 봐야 해요.</div>`;
+      fb.innerHTML = `<div class="msg ok">백신 발견! 비교 <b>${opened}번</b>. 순서가 없으면 하나씩 비교해 볼 수밖에 없어요.</div>`;
       onFinish && onFinish(opened);
     } else fb.innerHTML = '';
     markGuide();
@@ -772,9 +877,9 @@ function sequentialActivity(root, { n = 20, zmax = 20, guided = false, onFinish 
 function binaryActivity(root, { n = 31, zmax = 10, guided = false, onFinish }) {
   const vals = sampleDistinct(n, 1, 99).sort((a, b) => a - b); const ti = rand(0, n - 1); const target = vals[ti];
   let lo = 0, hi = n - 1, opened = 0, midPicks = 0, found = false;
-  const el = h(`<div class="card stack"><div class="row" style="justify-content:space-between"><span class="target">💉 백신 번호: ${target}</span><span class="row"><span class="stat">연 칸 <b class="cnt">0</b></span><span class="stat">남은 범위 <b class="rng">${n}칸</b></span></span></div>
+  const el = h(`<div class="card stack"><div class="row" style="justify-content:space-between"><span class="target">💉 백신 번호: ${target}</span><span class="row"><span class="stat">비교 횟수 <b class="cnt">0</b></span><span class="stat">남은 범위 <b class="rng">${n}칸</b></span></span></div>
     ${guided ? `<div class="rule">👉 <b>가운데 고르기 규칙</b>: 남은 범위의 <b>가운데 칸</b>을 열어요. 범위 칸 수가 짝수면 <b>왼쪽 가운데</b>를 골라요. ‘가운데’ 표시를 따라가 보세요.</div>` : '<p class="muted small">창고는 <b>번호순(작은 수 → 큰 수)</b>으로 정리되어 있어요. 칸을 열면 번호가 보이고, 백신이 있을 수 없는 칸은 흐려져요.</p>'}
-    <div class="legend"><span><i style="background:#dce8f6"></i>남은 범위(닫힘)</span><span><i style="background:#fff"></i>연 칸</span><span><i style="background:#ece8df;border-color:#ddd6c8"></i>제외된 칸(흐림)</span></div>
+    <div class="legend"><span><i style="background:#DBE4FF"></i>남은 범위(닫힘)</span><span><i style="background:#fff"></i>열어 본 칸</span><span><i style="background:#F8F9FA;border-color:#E9ECEF"></i>제외된 칸(흐림)</span></div>
     <div class="cells" style="${n < 31 ? `grid-template-columns:repeat(${n},1fr)` : ''}">${vals.map((v, i) => `<button class="cell" data-i="${i}" aria-label="${i + 1}번 칸 (닫힘)"><span class="idx">${i + 1}</span><span class="val">?</span></button>`).join('')}</div>
     <div class="fb" style="margin-top:18px"></div></div>`);
   const zt = zombieTrack(zmax); el.insertBefore(zt.el, el.children[1]);
@@ -799,7 +904,7 @@ function binaryActivity(root, { n = 31, zmax = 10, guided = false, onFinish }) {
     c.classList.add('open'); $('.val', c).textContent = vals[i]; c.setAttribute('aria-label', `${i + 1}번 칸: ${vals[i]}`);
     if (vals[i] === target) {
       found = true; c.classList.add('hit'); paint();
-      fb.innerHTML = `<div class="msg ok">백신 발견! <b>${opened}칸</b>을 열었어요. (가장 적게 열면 ${binMax(n)}칸이면 충분해요${opened <= binMax(n) ? ' — 최고예요! 🎉' : ''})</div>`;
+      fb.innerHTML = `<div class="msg ok">백신 발견! 비교 <b>${opened}번</b>. (가운데를 고르면 ${n}칸에서도 최대 ${binMax(n)}번이면 충분해요${opened <= binMax(n) ? ' — 최고예요! 🎉' : ''})</div>`;
       onFinish && onFinish({ opened, midPicks });
     } else {
       const bigger = target > vals[i];
@@ -823,15 +928,16 @@ function searchSim(root, ctx, onChecked) {
     <div class="card stack simbox">
       <div class="sim-ctrl">
         <div class="field" style="flex:2"><label for="simN">창고 칸 수: <b class="nv">100</b>칸</label><input id="simN" type="range" min="10" max="1000" step="10" value="100"></div>
-        <div class="field"><label for="simT">찾을 번호 (1~<span class="nmax">100</span>)</label><input id="simT" type="number" min="1" max="100" value="73" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px"></div>
+        <div class="field"><label for="simT">찾을 번호 (1~<span class="nmax">100</span>)</label><input id="simT" type="text" inputmode="numeric" autocomplete="off" value="73" style="width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px"></div>
         <div class="field"><label for="simSp">재생 속도</label><input id="simSp" type="range" min="1" max="10" value="4"></div>
       </div>
+      <div class="tmsg small" role="status" style="min-height:1.4em;margin-top:-6px;color:var(--amber-d);font-weight:700"></div>
       <div class="row"><button class="btn small" data-a="step">한 단계씩 ⏭</button><button class="btn small primary" data-a="play">자동 재생 ▶</button><button class="btn small" data-a="reset">초기화 ↺</button><button class="btn small ghost" data-a="rnd">🎲 번호 무작위</button></div>
       <div class="grid2">
-        <div class="panel" id="pSeq"><h3><span>🚶 순차 탐색</span><span class="counter">비교 <span class="c">0</span>번</span></h3><canvas></canvas><div class="say">앞에서부터 한 칸씩 확인해요.</div></div>
-        <div class="panel" id="pBin"><h3><span>✂️ 이진 탐색</span><span class="counter">비교 <span class="c">0</span>번</span></h3><canvas></canvas><div class="say">가운데를 확인하고 절반을 지워요.</div></div>
+        <div class="panel" id="pSeq"><h3><span>🚶 순차 탐색</span><span class="counter">비교 <span class="c">0</span>번</span></h3><canvas></canvas><div class="say">앞에서부터 한 칸씩 비교해요.</div></div>
+        <div class="panel" id="pBin"><h3><span>✂️ 이진 탐색</span><span class="counter">비교 <span class="c">0</span>번</span></h3><canvas></canvas><div class="say">가운데와 비교하고 절반을 버려요.</div></div>
       </div>
-      <div class="legend"><span><i style="background:#E9982F;border-color:#E9982F"></i>지금 확인하는 칸</span><span><i style="background:#2E7D5B;border-color:#2E7D5B"></i>찾은 칸</span><span><i style="background:#b9b2a5;border-color:#b9b2a5"></i>확인함/제외됨</span><span><i style="background:#dce8f6"></i>아직 남은 칸</span></div>
+      <div class="legend"><span><i style="background:#F59F00;border-color:#F59F00"></i>지금 비교하는 칸</span><span><i style="background:#0CA678;border-color:#0CA678"></i>찾은 칸</span><span><i style="background:#CED4DA;border-color:#CED4DA"></i>비교함/제외됨</span><span><i style="background:#DBE4FF"></i>아직 남은 칸</span></div>
     </div>
     <div class="card stack resbox hidden"></div>
   </div>`);
@@ -839,6 +945,7 @@ function searchSim(root, ctx, onChecked) {
   const simbox = $('.simbox', el), resbox = $('.resbox', el);
   const N = $('#simN', el), T = $('#simT', el), SP = $('#simSp', el);
   const cvS = $('#pSeq canvas', el), cvB = $('#pBin canvas', el);
+  const tmsg = t => { const m = $('.tmsg', el); if (m) m.textContent = t; };
   let n = 100, target = 73, seq, bin, timer = null, pred = ss.logs.predictChoice ?? null, runs = 0;
   const lockSim = (on) => { simbox.style.opacity = on ? .45 : 1; simbox.style.pointerEvents = on ? 'none' : 'auto'; if (on) simbox.setAttribute('inert', ''); else simbox.removeAttribute('inert'); };
   lockSim(pred === null);
@@ -848,11 +955,13 @@ function searchSim(root, ctx, onChecked) {
   predBtns.forEach(b => b.onclick = () => { pred = +b.dataset.i; ss.logs.predictChoice = pred; ctx.save(); lockPred(); lockSim(false); toast('예측 완료! 이제 실험해 보세요.'); });
 
   const reset = () => {
-    stop(); n = +N.value; target = Math.min(n, Math.max(1, +T.value || 1)); T.value = target; T.max = n;
+    stop(); n = +N.value;
+    if (target > n) { target = n; tmsg(`창고가 ${n}칸이라 찾을 번호를 ${n}(으)로 바꿨어요.`); }
+    T.value = target;
     $('.nv', el).textContent = n; $('.nmax', el).textContent = n;
     seq = { i: 0, cur: -1, count: 0, found: false };
     bin = { lo: 0, hi: n - 1, mid: -1, count: 0, found: false, log: '' };
-    $('#pSeq .say', el).textContent = '앞에서부터 한 칸씩 확인해요.'; $('#pBin .say', el).textContent = '가운데를 확인하고 절반을 지워요.';
+    $('#pSeq .say', el).textContent = '앞에서부터 한 칸씩 비교해요.'; $('#pBin .say', el).textContent = '가운데와 비교하고 절반을 버려요.';
     $$('.panel', el).forEach(p => p.classList.remove('win'));
     draw();
   };
@@ -863,21 +972,21 @@ function searchSim(root, ctx, onChecked) {
     for (let i = 0; i < n; i++) {
       const x = (i % L.cols) * L.cell, y = Math.floor(i / L.cols) * L.cell; const g = L.cell > 6 ? 1.5 : 0.5;
       c.fillStyle = colorOf(i); c.fillRect(x + g, y + g, L.cell - 2 * g, L.cell - 2 * g);
-      if (L.cell >= 26) { c.fillStyle = '#25222E'; c.font = `${Math.floor(L.cell * 0.36)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, x + L.cell / 2, y + L.cell / 2); }
+      if (L.cell >= 26) { c.fillStyle = '#212529'; c.font = `${Math.floor(L.cell * 0.36)}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, x + L.cell / 2, y + L.cell / 2); }
     }
   };
   const draw = () => {
-    drawGrid(cvS, i => (seq.found && i === seq.cur) ? '#2E7D5B' : i === seq.cur ? '#E9982F' : i < seq.i || (i <= seq.cur) ? '#b9b2a5' : '#dce8f6');
-    drawGrid(cvB, i => (bin.found && i === bin.mid) ? '#2E7D5B' : i === bin.mid ? '#E9982F' : (i < bin.lo || i > bin.hi) ? '#b9b2a5' : '#dce8f6');
+    drawGrid(cvS, i => (seq.found && i === seq.cur) ? '#0CA678' : i === seq.cur ? '#F59F00' : i < seq.i || (i <= seq.cur) ? '#CED4DA' : '#DBE4FF');
+    drawGrid(cvB, i => (bin.found && i === bin.mid) ? '#0CA678' : i === bin.mid ? '#F59F00' : (i < bin.lo || i > bin.hi) ? '#CED4DA' : '#DBE4FF');
     $('#pSeq .c', el).textContent = seq.count; $('#pBin .c', el).textContent = bin.count;
   };
   const stepOnce = () => {
-    if (!seq.found) { seq.cur = seq.i; seq.count++; if (seq.i + 1 === target) { seq.found = true; $('#pSeq .say', el).textContent = `${seq.i + 1}번 칸 확인 → 찾았어요! 총 ${seq.count}번 비교`; } else { $('#pSeq .say', el).textContent = `${seq.i + 1}번 칸 확인 → ${target}이 아니에요. 다음 칸으로.`; seq.i++; } }
+    if (!seq.found) { seq.cur = seq.i; seq.count++; if (seq.i + 1 === target) { seq.found = true; $('#pSeq .say', el).textContent = `${seq.i + 1}번 칸과 비교 → 찾았어요! 총 ${seq.count}번 비교`; } else { $('#pSeq .say', el).textContent = `${seq.i + 1}번 칸과 비교 → ${target}이 아니에요. 다음 칸으로.`; seq.i++; } }
     if (!bin.found) {
       const m = midOf(bin.lo, bin.hi); bin.mid = m; bin.count++; const v = m + 1;
-      if (v === target) { bin.found = true; $('#pBin .say', el).textContent = `가운데 ${v}번 칸 확인 → 찾았어요! 총 ${bin.count}번 비교`; }
-      else if (v < target) { $('#pBin .say', el).textContent = `가운데 ${v}번 칸 확인 → ${target}보다 작아요 → 오른쪽 절반만 남겨요.`; bin.lo = m + 1; }
-      else { $('#pBin .say', el).textContent = `가운데 ${v}번 칸 확인 → ${target}보다 커요 → 왼쪽 절반만 남겨요.`; bin.hi = m - 1; }
+      if (v === target) { bin.found = true; $('#pBin .say', el).textContent = `가운데 ${v}번 칸과 비교 → 찾았어요! 총 ${bin.count}번 비교`; }
+      else if (v < target) { $('#pBin .say', el).textContent = `가운데 ${v}번 칸과 비교 → ${target}보다 작아요 → 오른쪽 절반만 남겨요.`; bin.lo = m + 1; }
+      else { $('#pBin .say', el).textContent = `가운데 ${v}번 칸과 비교 → ${target}보다 커요 → 왼쪽 절반만 남겨요.`; bin.hi = m - 1; }
     }
     draw();
     if (seq.found && bin.found) { stop(); finishRun(); }
@@ -905,14 +1014,23 @@ function searchSim(root, ctx, onChecked) {
       <tr class="hl"><td>${n2.toLocaleString()} (2배)</td><td>${n2.toLocaleString()}번 <span class="small">(2배)</span></td><td>${binMax(n2)}번 <span class="small">(+${binMax(n2) - binMax(n)})</span></td></tr>
       ${rows.map(k => `<tr><td>${k.toLocaleString()}</td><td>${k.toLocaleString()}번</td><td>${binMax(k)}번</td></tr>`).join('')}
       </tbody></table></div>
-      <p class="small muted">이진 탐색은 한 번 확인할 때마다 남은 칸이 절반으로 줄어요. “반으로 몇 번 나누면 1칸이 남을까?”를 생각하면 최대 횟수를 알 수 있어요. 창고가 2배가 되어도 한 번만 더 나누면 되지요!</p>`;
+      <p class="small muted">이진 탐색은 한 번 비교할 때마다 남은 칸이 절반으로 줄어요. “반으로 몇 번 나누면 1칸이 남을까?”를 생각하면 최대 횟수를 알 수 있어요. 창고가 2배가 되어도 한 번만 더 나누면 되지요!</p>`;
     onChecked && onChecked();
   };
-  N.oninput = reset; T.onchange = reset;
+  // 찾을 번호: 빈칸·문자·소수·범위 밖(1~칸 수)은 안내하고 이전 값 유지
+  T.onchange = () => {
+    const raw = T.value.trim();
+    if (raw === '' || !/^\d+$/.test(raw)) { tmsg(raw === '' ? '찾을 번호를 입력하세요.' : '찾을 번호는 정수로만 입력하세요. (문자·소수는 안 돼요)'); T.value = target; return; }
+    const v = parseInt(raw, 10);
+    if (v < 1 || v > n) { tmsg(`찾을 번호는 1부터 ${n}(창고 칸 수)까지예요.`); T.value = target; return; }
+    tmsg(''); target = v; reset();
+  };
+  T.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); T.onchange(); } };
+  N.oninput = () => { tmsg(''); reset(); };
   $('[data-a=step]', el).onclick = () => { stop(); if (seq.found && bin.found) reset(); stepOnce(); };
   $('[data-a=play]', el).onclick = play;
   $('[data-a=reset]', el).onclick = reset;
-  $('[data-a=rnd]', el).onclick = () => { T.value = rand(1, +N.value); reset(); };
+  $('[data-a=rnd]', el).onclick = () => { tmsg(''); target = rand(1, +N.value); reset(); };
   const ro = new ResizeObserver(() => draw()); ro.observe(cvS); CLEANUP.push(() => ro.disconnect());
   reset();
   return el;
@@ -921,8 +1039,8 @@ function searchSim(root, ctx, onChecked) {
 /* ---------- 심화: 반으로 나누기 ---------- */
 function halvingActivity(root, total, onDone) {
   const el = h(`<div class="card stack"><h3>✂️ ${total.toLocaleString()}칸 창고를 반으로 나눠 보기</h3>
-    <p>버튼을 누를 때마다 가운데를 확인하고 절반을 지워요. 몇 번 만에 1칸이 남을까요?</p>
-    <div class="row"><button class="btn primary small" data-a="cut">가운데 확인하고 반 지우기 ✂️</button><span class="stat">확인 횟수 <b class="k">0</b></span></div>
+    <p>버튼을 누를 때마다 가운데와 비교하고 절반을 버려요. 몇 번 만에 1칸이 남을까요?</p>
+    <div class="row"><button class="btn primary small" data-a="cut">가운데와 비교하고 절반 버리기 ✂️</button><span class="stat">비교 횟수 <b class="k">0</b></span></div>
     <div class="halve"></div><div class="hfb"></div></div>`);
   root.appendChild(el);
   let size = total, k = 0; const list = $('.halve', el);
@@ -931,7 +1049,7 @@ function halvingActivity(root, total, onDone) {
   $('[data-a=cut]', el).onclick = (e) => {
     if (size <= 1) return;
     k++; size = Math.floor(size / 2); $('.k', el).textContent = k; add();
-    if (size <= 1) { e.target.disabled = true; $('.hfb', el).innerHTML = `<div class="msg ok">${k}번 만에 1칸이 남았어요! 마지막 1칸까지 확인하면 ${total.toLocaleString()}칸 창고도 <b>최대 ${binMax(total)}번</b>이면 충분해요.</div>`; onDone && onDone(); }
+    if (size <= 1) { e.target.disabled = true; $('.hfb', el).innerHTML = `<div class="msg ok">${k}번 만에 1칸이 남았어요! 마지막 1칸까지 비교하면 ${total.toLocaleString()}칸 창고도 <b>최대 ${binMax(total)}번</b>이면 충분해요.</div>`; onDone && onDone(); }
   };
 }
 
@@ -951,15 +1069,24 @@ SECTIONS.search = {
     } },
     { name: '도입 · 무전기 주파수 맞히기', async render(root, ctx) {
       await story(root, ['구조대와 연결하려면 무전기 주파수를 맞혀야 해요.', '주파수는 1~100 사이예요. 숫자를 말하면 ‘업’ 또는 ‘다운’을 알려 줄게요.'], { skip: !!ctx.ss.done[1] });
-      const target = rand(1, 100); let tries = 0, solved = false;
+      const target = rand(1, 100); let tries = 0, solved = false; const said = new Set();
       const el = h(`<div class="card stack"><div class="radio" aria-hidden="true">📻</div>
-        <form class="guess" style="justify-content:center"><label for="gIn" class="hidden">주파수</label><input id="gIn" type="number" min="1" max="100" inputmode="numeric" placeholder="1~100"><button class="btn primary">맞히기</button><span class="stat">시도 <b class="t">0</b>번</span></form>
+        <form class="guess" style="justify-content:center"><label for="gIn" class="hidden">주파수</label><input id="gIn" type="text" inputmode="numeric" autocomplete="off" placeholder="1~100"><button class="btn primary">맞히기</button><span class="stat">시도 <b class="t">0</b>번</span></form>
         <div class="hist" style="justify-content:center"></div><div class="fb"></div><div class="cr"></div></div>`);
       root.appendChild(el);
       const inp = $('#gIn', el); inp.focus();
       $('form', el).onsubmit = e => {
-        e.preventDefault(); if (solved) return; const v = Math.round(+inp.value);
-        if (!v || v < 1 || v > 100) { $('.fb', el).innerHTML = '<div class="msg warn">1부터 100 사이의 숫자를 입력하세요.</div>'; return; }
+        e.preventDefault(); if (solved) return;
+        // 빈칸·문자·소수·범위 밖·이미 말한 숫자는 안내만 하고 시도 횟수에 넣지 않음
+        const warn = t => { $('.fb', el).innerHTML = `<div class="msg warn">${t}</div>`; inp.select(); };
+        const raw = inp.value.trim();
+        if (raw === '') return warn('숫자를 입력하세요.');
+        if (!/^[+-]?\d+(\.\d+)?$/.test(raw)) return warn('숫자만 입력하세요. (문자는 쓸 수 없어요)');
+        if (raw.includes('.')) return warn('소수는 안 돼요. 1부터 100 사이의 정수를 입력하세요.');
+        const v = parseInt(raw, 10);
+        if (v < 1 || v > 100) return warn('1부터 100 사이의 숫자를 입력하세요.');
+        if (said.has(v)) return warn(`${v}은(는) 이미 말한 숫자예요. 다른 숫자를 입력하세요.`);
+        said.add(v);
         tries++; $('.t', el).textContent = tries;
         const kind = v === target ? 'hit' : v < target ? 'up' : 'down';
         $('.hist', el).appendChild(h(`<span class="h ${kind}">${v} ${kind === 'hit' ? '🎯 연결!' : kind === 'up' ? '⬆️ 업' : '⬇️ 다운'}</span>`));
@@ -999,7 +1126,7 @@ SECTIONS.search = {
       fillTable($('.ft', root), {
         head: ['', '🚶 순차 탐색', '✂️ 이진 탐색'],
         rows: [
-          ['원리', '앞에서부터 {{하나씩 차례로|가운데부터|무작위로}} 확인한다', '{{가운데|맨 앞|맨 뒤}} 값과 비교해 범위를 {{절반|하나씩|두 배}}으로 줄인다'],
+          ['원리', '앞에서부터 {{하나씩 차례로|가운데부터|무작위로}} 비교한다', '{{가운데|맨 앞|맨 뒤}} 값과 비교해 범위를 {{절반|하나씩|두 배}}으로 줄인다'],
           ['사용 조건', '{{어떤 데이터에도|정렬된 데이터에만|짝수 개 데이터에만}} 쓸 수 있다', '{{정렬된 데이터에서만|어떤 데이터에도|섞인 데이터에서만}} 쓸 수 있다'],
           ['최대 비교 횟수<br><span class="small muted">(1,000칸)</span>', '{{1,000번|10번|500번}}', '{{10번|1,000번|100번}}'],
           ['칸이 2배가 되면', '최대 횟수가 {{2배가 된다|1번 는다|그대로다}}', '최대 횟수가 {{1번 는다|2배가 된다|절반이 된다}}'],
@@ -1018,8 +1145,8 @@ SECTIONS.search = {
       const L = ctx.ss.logs;
       reportBlock(root, 'search', [
         ['도입: 주파수 시도', L.guessTries !== undefined ? `${L.guessTries}번` : '-'],
-        ['직접 탐색 ①: 연 상자', L.seqOpened !== undefined ? `${L.seqOpened}개 / 20개` : '-'],
-        ['직접 탐색 ②: 연 칸', L.binOpened !== undefined ? `${L.binOpened}칸 (가운데 ${L.binMid}번) · 최적 5칸` : '-'],
+        ['직접 탐색 ①: 비교 횟수', L.seqOpened !== undefined ? `${L.seqOpened}번 (상자 20개)` : '-'],
+        ['직접 탐색 ②: 비교 횟수', L.binOpened !== undefined ? `${L.binOpened}번 (가운데 고름 ${L.binMid}번) · 최대 5번` : '-'],
         ['시뮬레이션 예측', L.predict === undefined ? '-' : L.predict ? '정답' : '오답'],
       ]);
       await story(root, ['백신을 찾았어요! 하지만 다른 창고들은 상자가 뒤죽박죽이에요.', '정렬되어 있지 않으면 이진 탐색을 쓸 수 없죠. 다음 임무는 <b>창고 정리(정렬)</b>예요!'], { cta: '확인 ✓' });
@@ -1056,9 +1183,9 @@ function branchStep(root, ctx, secId) {
     ctx.markDone();
   };
 
-  // 탐색 ②에서 7칸 이상 열었으면 점수와 관계없이 '가운데 고르기' 추천
+  // 탐색 ②에서 7번 이상 비교했으면 점수와 관계없이 '가운데 고르기' 추천
   if (isSearch && path !== '보충' && (ss.logs.binOpened || 0) >= 7) {
-    const rec = h(`<div class="card stack"><h3>⭐ 추천 활동 · 가운데 고르기 따라 하기</h3><p class="small muted">직접 탐색 ②에서 ${ss.logs.binOpened}칸을 열었어요. 가운데를 고르면 최대 ${binMax(31)}칸이면 충분해요. 한 번 따라 해 볼까요? (선택 활동)</p><button class="btn small">따라 해 보기</button><div class="recbox"></div></div>`);
+    const rec = h(`<div class="card stack"><h3>⭐ 추천 활동 · 가운데 고르기 따라 하기</h3><p class="small muted">직접 탐색 ②에서 ${ss.logs.binOpened}번 비교했어요. 가운데를 고르면 최대 ${binMax(31)}번이면 충분해요. 한 번 따라 해 볼까요? (선택 활동)</p><button class="btn small">따라 해 보기</button><div class="recbox"></div></div>`);
     body.appendChild(rec);
     $('button', rec).onclick = (e) => { e.target.remove(); binaryActivity($('.recbox', rec), { n: 15, zmax: 10, guided: true }); };
   }
@@ -1328,8 +1455,8 @@ function raceSim(root, ctx, { algos, predict = false, minN = 8, maxN = 100, defN
         <div class="field"><label for="rsSp">재생 속도</label><input id="rsSp" type="range" min="1" max="5" value="3"></div>
       </div>
       <div class="row"><button class="btn primary small" data-a="go">출발 ▶</button><button class="btn small" data-a="skip">결과 바로 보기 ⏭</button><button class="btn small" data-a="new">새 상자 🎲</button><span class="small muted rmsg"></span></div>
-      <div class="grid3">${algos.map(k => `<div class="panel" data-k="${k}"><h3><span>${ALGOS[k].icon} ${ALGOS[k].name}</span><span class="medal"></span></h3><div class="small"><span class="counter">비교 <span class="cc">0</span></span> <span class="counter" style="background:#8a3a2c">${k === 'merge' ? '이동' : '교환'} <span class="sc">0</span></span></div><canvas></canvas></div>`).join('')}</div>
-      <div class="legend"><span><i style="background:#3A69B0;border-color:#3A69B0"></i>비교 중</span><span><i style="background:#D85C48;border-color:#D85C48"></i>교환·이동</span><span><i style="background:#2E7D5B;border-color:#2E7D5B"></i>정렬 완료</span></div>
+      <div class="grid3">${algos.map(k => `<div class="panel" data-k="${k}"><h3><span>${ALGOS[k].icon} ${ALGOS[k].name}</span><span class="medal"></span></h3><div class="small"><span class="counter">비교 <span class="cc">0</span></span> <span class="counter" style="background:#C92A2A">${k === 'merge' ? '이동' : '교환'} <span class="sc">0</span></span></div><canvas></canvas></div>`).join('')}</div>
+      <div class="legend"><span><i style="background:#4C6EF5;border-color:#4C6EF5"></i>비교 중</span><span><i style="background:#F03E3E;border-color:#F03E3E"></i>교환·이동</span><span><i style="background:#0CA678;border-color:#0CA678"></i>정렬 완료</span></div>
     </div>
     <div class="card stack rres hidden"></div></div>`);
   root.appendChild(el);
@@ -1350,8 +1477,8 @@ function raceSim(root, ctx, { algos, predict = false, minN = 8, maxN = 100, defN
     const r = runs[k]; const cv = $(`.panel[data-k="${k}"] canvas`, el); const { c, w, h: H } = fitCanvas(cv, 150);
     const n = r.a.length; const bw = w / n; const mx = n;
     for (let i = 0; i < n; i++) {
-      let col = '#E9B66A';
-      if (r.done) col = '#2E7D5B'; else if (r.hi[0] === 'c' && (i === r.hi[1] || i === r.hi[2])) col = '#3A69B0'; else if (r.hi[0] && r.hi[0] !== 'c' && (i === r.hi[1] || i === r.hi[2])) col = '#D85C48';
+      let col = '#FFC078';
+      if (r.done) col = '#0CA678'; else if (r.hi[0] === 'c' && (i === r.hi[1] || i === r.hi[2])) col = '#4C6EF5'; else if (r.hi[0] && r.hi[0] !== 'c' && (i === r.hi[1] || i === r.hi[2])) col = '#F03E3E';
       const bh = (r.a[i] / mx) * (H - 6); c.fillStyle = col; c.fillRect(i * bw + (bw > 4 ? 1 : 0), H - bh, Math.max(1, bw - (bw > 4 ? 2 : 0)), bh);
     }
     $(`.panel[data-k="${k}"] .cc`, el).textContent = r.c; $(`.panel[data-k="${k}"] .sc`, el).textContent = r.s;
@@ -1517,9 +1644,204 @@ SECTIONS.sort = {
   ],
 };
 
+/* =========================================================
+   확장 섹션 · 알고리즘 작동 보기 (관찰용 시각화)
+   ========================================================= */
+const hasB = n => '013678'.includes(String(n).slice(-1)); // 숫자 끝소리 받침 여부
+const J = (n, a, b) => `${n}${hasB(n) ? a : b}`;          // 숫자 뒤 조사
+const VW_ALGO = {
+  seq: { name: '순차 탐색', kind: 'search', desc: '앞에서부터 한 칸씩 차례로 비교해요. 정렬되지 않은 데이터에도 쓸 수 있어요.' },
+  bin: { name: '이진 탐색', kind: 'search', desc: '정렬된 데이터에서 가운데와 비교해 범위를 절반씩 줄여요. 범위가 짝수 칸이면 왼쪽 가운데를 골라요.' },
+  sel: { name: '선택 정렬', kind: 'sort', desc: '남은 값 중 가장 작은 값을 찾아, 남은 칸의 맨 앞과 바꿔요.' },
+  bub: { name: '버블 정렬', kind: 'sort', desc: '이웃한 두 값을 비교해 큰 값을 뒤로 보내요. 한 바퀴마다 가장 큰 값이 뒤에 자리 잡아요.' },
+  ins: { name: '삽입 정렬', kind: 'sort', desc: '값을 하나씩 꺼내, 정리된 앞부분의 알맞은 자리에 끼워 넣어요.' },
+};
+
+/* ---------- 탐색 단계 만들기 ---------- */
+function vwFramesSearch(kind, a, x) {
+  const n = a.length, F = []; let cmp = 0;
+  if (kind === 'seq') {
+    F.push({ cmp, cur: -1, upto: 0, log: `찾을 값은 ${x}. 첫 칸부터 차례로 비교해요.` });
+    for (let i = 0; i < n; i++) {
+      cmp++;
+      if (a[i] === x) { F.push({ cmp, cur: i, upto: i, found: i, log: `${i + 1}번째 칸 ${J(a[i], '과', '와')} 비교 → 같음 → 찾았어요!` }); return F; }
+      F.push({ cmp, cur: i, upto: i, log: `${i + 1}번째 칸 ${J(a[i], '과', '와')} 비교 → 다름 → 다음 칸으로` });
+    }
+    F.push({ cmp, cur: -1, upto: n, log: `마지막 칸까지 비교했지만 없어요 → 찾지 못함` }); return F;
+  }
+  let lo = 0, hi = n - 1;
+  F.push({ cmp, lo, hi, mid: -1, log: `찾을 값은 ${x}. 처음 범위는 ${n}칸 전체예요.` });
+  while (lo <= hi) {
+    const m = midOf(lo, hi); cmp++;
+    if (a[m] === x) { F.push({ cmp, lo, hi, mid: m, found: m, log: `가운데 ${J(a[m], '과', '와')} 비교 → 같음 → 찾았어요!` }); return F; }
+    if (a[m] < x) { F.push({ cmp, lo, hi, mid: m, log: `가운데 ${J(a[m], '과', '와')} 비교 → 찾는 값이 더 큼 → 오른쪽 절반만 남겨요` }); lo = m + 1; }
+    else { F.push({ cmp, lo, hi, mid: m, log: `가운데 ${J(a[m], '과', '와')} 비교 → 찾는 값이 더 작음 → 왼쪽 절반만 남겨요` }); hi = m - 1; }
+  }
+  F.push({ cmp, lo, hi, mid: -1, log: `남은 칸이 없어요 → 찾지 못함` }); return F;
+}
+
+/* ---------- 정렬 단계 만들기 (섹션 2와 같은 규칙으로 비교·교환을 셈) ---------- */
+function vwFramesSort(kind, vals) {
+  const V = id => vals[id]; let ord = vals.map((_, id) => id);
+  const F = []; let cmp = 0, swp = 0; const n = ord.length; const fixed = new Set();
+  const snap = (o) => F.push({ ord: ord.slice(), fixed: [...fixed], cmp, swp, ...o });
+  if (kind === 'sel') {
+    snap({ log: '남은 칸에서 가장 작은 값을 찾아 남은 칸의 맨 앞으로 보내요.' });
+    for (let i = 0; i < n - 1; i++) {
+      let m = i; snap({ min: m, log: `${i + 1}번째 자리 정하기 → 지금 최솟값 후보는 ${V(ord[m])}` });
+      for (let j = i + 1; j < n; j++) {
+        cmp++; const less = V(ord[j]) < V(ord[m]);
+        snap({ cmpPair: [m, j], min: m, log: `${J(V(ord[j]), '과', '와')} 최솟값 ${V(ord[m])} 비교 → ${less ? '더 작음 → 최솟값을 바꿔요' : '최솟값 그대로'}` });
+        if (less) m = j;
+      }
+      if (m !== i) { const a = V(ord[m]), b = V(ord[i]);[ord[i], ord[m]] = [ord[m], ord[i]]; swp++; fixed.add(ord[i]); snap({ swap: [i, m], log: `가장 작은 ${J(a, '을', '를')} 남은 칸의 맨 앞 ${J(b, '과', '와')} 교환 → ${i + 1}번째 자리 확정` }); }
+      else { fixed.add(ord[i]); snap({ log: `가장 작은 ${J(V(ord[i]), '이', '가')} 이미 맨 앞 → 교환 없이 ${i + 1}번째 자리 확정` }); }
+    }
+    fixed.add(ord[n - 1]); snap({ log: '정렬 끝!' }); return F;
+  }
+  if (kind === 'bub') {
+    snap({ log: '이웃한 두 칸을 비교해 큰 값을 뒤로 보내요.' });
+    for (let i = 0; i < n - 1; i++) {
+      for (let j = 0; j < n - 1 - i; j++) {
+        cmp++; const a = V(ord[j]), b = V(ord[j + 1]);
+        if (a > b) { snap({ cmpPair: [j, j + 1], log: `${J(a, '과', '와')} ${b} 비교 → ${J(a, '이', '가')} 더 큼 → 교환해요` });[ord[j], ord[j + 1]] = [ord[j + 1], ord[j]]; swp++; snap({ swap: [j, j + 1], log: `${J(a, '을', '를')} 한 칸 뒤로 보냈어요` }); }
+        else snap({ cmpPair: [j, j + 1], log: `${J(a, '과', '와')} ${b} 비교 → 순서가 맞음 → 그대로` });
+      }
+      fixed.add(ord[n - 1 - i]); snap({ log: `${i + 1}바퀴 끝 → 가장 큰 ${J(V(ord[n - 1 - i]), '이', '가')} 뒤에서 자리 확정` });
+    }
+    fixed.add(ord[0]); snap({ log: '정렬 끝!' }); return F;
+  }
+  fixed.add(ord[0]); snap({ log: '첫 칸은 정리된 부분이에요. 다음 값을 하나씩 꺼내 끼워 넣어요.' });
+  for (let i = 1; i < n; i++) {
+    const keyId = ord[i], kv = V(keyId); let j = i;
+    snap({ key: j, log: `${J(kv, '을', '를')} 꺼냈어요` });
+    while (j > 0) {
+      cmp++; const lv = V(ord[j - 1]);
+      if (lv > kv) { snap({ key: j, cmpPair: [j - 1, j], log: `${J(lv, '과', '와')} 비교 → ${J(lv, '이', '가')} 더 큼 → 한 칸 뒤로 밀어요` });[ord[j - 1], ord[j]] = [ord[j], ord[j - 1]]; swp++; j--; snap({ key: j, swap: [j, j + 1], log: `${J(lv, '을', '를')} 한 칸 뒤로 밀었어요` }); }
+      else { snap({ key: j, cmpPair: [j - 1, j], log: `${J(lv, '과', '와')} 비교 → ${J(lv, '이', '가')} 더 작음 → 여기서 멈춰요` }); break; }
+    }
+    fixed.add(keyId);
+    snap({ log: j === i ? `${J(kv, '은', '는')} 제자리 그대로` : `${J(kv, '을', '를')} ${V(ord[j + 1])} 앞에 끼워 넣었어요` });
+  }
+  snap({ log: '정렬 끝!' }); return F;
+}
+
+/* ---------- 화면 ---------- */
+function algoViewer(root, { algo = 'seq' } = {}) {
+  let kind = algo, sdata, x, svals, F = [], idx = 0, timer = null, speed = 900;
+  const pill = k => `<button data-k="${k}">${VW_ALGO[k].name}</button>`;
+  const el = h(`<div class="stack">
+    <div class="card stack">
+      <div class="vw-pick">
+        <div class="vw-group"><span class="vw-gl">탐색</span><span class="pills">${pill('seq')}${pill('bin')}</span></div>
+        <div class="vw-group"><span class="vw-gl">정렬</span><span class="pills">${pill('sel')}${pill('bub')}${pill('ins')}</span></div>
+      </div>
+      <p class="vw-desc muted" style="margin:0"></p>
+      <div class="row vw-trow"><label for="vwT" class="small" style="font-weight:700">찾을 값</label><select id="vwT"></select></div>
+      <div class="vw-stage"><div class="vw-s"></div></div>
+      <div class="legend vw-leg"></div>
+      <div class="vw-now"><div class="vw-log" aria-live="polite"></div><div class="stats vw-cnt"></div></div>
+      <div class="vw-ctl">
+        <button class="btn small" data-a="first" title="처음으로">⏮ 처음으로</button>
+        <button class="btn small" data-a="prev">◀ 이전 단계</button>
+        <button class="btn primary" data-a="play" style="min-width:110px">▶ 재생</button>
+        <button class="btn small" data-a="next">다음 단계 ▶</button>
+        <span class="pills vw-speed"><button data-s="1500">느리게</button><button data-s="900" aria-pressed="true">보통</button><button data-s="350">빠르게</button></span>
+        <button class="btn small ghost" data-a="new">🎲 새 데이터</button>
+      </div>
+    </div>
+    <details class="card vw-hist"><summary><b>진행 기록</b> <span class="small muted">지금까지 어떤 순서로 움직였는지 한눈에 보기</span></summary><ol></ol></details>
+  </div>`);
+  root.appendChild(el);
+  const isSearch = () => VW_ALGO[kind].kind === 'search';
+  const newData = () => {
+    sdata = sampleDistinct(15, 1, 60).sort((a, b) => a - b);
+    $('#vwT', el).innerHTML = sdata.map((v, i) => `<option value="${v}">${v} (${i + 1}번째 칸)</option>`).join('');
+    x = sdata[rand(0, 14)]; $('#vwT', el).value = x;
+    let s; do { s = shuffle(sampleDistinct(8, 1, 30)); } while (isSorted(s)); svals = s;
+  };
+  const stop = () => { if (timer) clearInterval(timer); timer = null; updBtns(); };
+  CLEANUP.push(() => { if (timer) clearInterval(timer); timer = null; });
+  const updBtns = () => {
+    const end = idx >= F.length - 1;
+    $('[data-a=play]', el).textContent = timer ? '⏸ 일시정지' : end ? '↺ 다시 재생' : '▶ 재생';
+    $('[data-a=next]', el).disabled = end; $('[data-a=prev]', el).disabled = idx === 0; $('[data-a=first]', el).disabled = idx === 0;
+  };
+  const build = () => {
+    if (timer) clearInterval(timer); timer = null; idx = 0;
+    $$('.vw-pick button', el).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === kind)));
+    $('.vw-desc', el).textContent = VW_ALGO[kind].desc;
+    $('.vw-trow', el).classList.toggle('hidden', !isSearch());
+    F = isSearch() ? vwFramesSearch(kind, sdata, x) : vwFramesSort(kind, svals);
+    const st = $('.vw-s', el);
+    if (isSearch()) {
+      st.innerHTML = `<div class="vw-cells">${sdata.map((v, i) => `<div class="vw-cell"><span class="vw-mark"></span><span class="v">${v}</span><span class="i">${i + 1}</span></div>`).join('')}</div>`;
+      $('.vw-leg', el).innerHTML = `<span><i style="background:#FFF9DB;border-color:#F59F00"></i>지금 비교하는 칸</span><span><i style="background:#0CA678;border-color:#0CA678"></i>찾은 칸</span><span><i style="background:#EDF2FF;opacity:.35"></i>${kind === 'bin' ? '제외된 범위' : '이미 비교한 칸'}</span>`;
+    } else {
+      st.innerHTML = `<div class="vw-bars">${svals.map((v, id) => `<div class="vw-bar" data-id="${id}"><span class="t">${v}</span><span class="lb hidden"></span></div>`).join('')}</div>`;
+      $('.vw-leg', el).innerHTML = `<span><i style="background:#BAC8FF;border-color:#4C6EF5"></i>비교 중</span><span><i style="background:#FFC9C9;border-color:#F03E3E"></i>${kind === 'ins' ? '밀기(교환)' : '교환'}</span><span><i style="background:#96F2D7;border-color:#0CA678"></i>${kind === 'ins' ? '정리된 앞부분' : '자리 확정'}</span>${kind === 'sel' ? '<span><i style="background:#fff;border-color:#F59F00"></i>최솟값 후보</span>' : ''}${kind === 'ins' ? '<span><i style="background:#fff;border-color:#4C6EF5"></i>꺼낸 값</span>' : ''}`;
+    }
+    show();
+  };
+  const show = () => {
+    const f = F[idx];
+    $('.vw-log', el).innerHTML = `<span class="vw-step">${idx}/${F.length - 1}</span> ${esc(f.log)}`;
+    $('.vw-cnt', el).innerHTML = `<span class="stat">비교<b>${f.cmp}</b>번</span>` + (isSearch() ? '' : `<span class="stat">${kind === 'ins' ? '교환(밀기)' : '교환'}<b>${f.swp}</b>번</span>`);
+    if (isSearch()) {
+      $$('.vw-cell', el).forEach((c, i) => {
+        let dim, cur, mark = '';
+        if (kind === 'seq') { dim = i < f.upto && i !== f.cur; cur = i === f.cur; }
+        else { dim = i < f.lo || i > f.hi; cur = i === f.mid; const ms = []; if (f.lo <= f.hi && i === f.lo) ms.push('시작'); if (i === f.mid) ms.push('가운데'); if (f.lo <= f.hi && i === f.hi) ms.push('끝'); mark = ms.join('·'); }
+        const found = f.found === i;
+        c.classList.toggle('dim', !!dim && !found); c.classList.toggle('cur', !!cur && !found); c.classList.toggle('found', found);
+        const mk = $('.vw-mark', c); mk.textContent = mark; mk.classList.toggle('m', mark.includes('가운데'));
+      });
+    } else {
+      const wrap = $('.vw-bars', el); const W = wrap.clientWidth || 600; const n = svals.length, gap = 12;
+      const bw = Math.min(64, (W - gap * (n - 1)) / n); const off = (W - (bw * n + gap * (n - 1))) / 2; const mx = Math.max(...svals);
+      f.ord.forEach((id, pos) => {
+        const b = $(`.vw-bar[data-id="${id}"]`, wrap);
+        b.style.width = bw + 'px'; b.style.left = (off + pos * (bw + gap)) + 'px'; b.style.height = (34 + (svals[id] / mx) * 150) + 'px';
+        const inCmp = !!(f.cmpPair && f.cmpPair.includes(pos)), inSwp = !!(f.swap && f.swap.includes(pos));
+        b.classList.toggle('cmp', inCmp); b.classList.toggle('swp', inSwp && !inCmp);
+        b.classList.toggle('fixed', f.fixed.includes(id) && !inCmp && !inSwp && f.key !== pos);
+        b.classList.toggle('key', f.key === pos); b.classList.toggle('min', f.min === pos && !inCmp);
+        const lb = $('.lb', b); const t = f.key === pos ? '꺼낸 값' : f.min === pos ? '최솟값' : ''; lb.textContent = t; lb.classList.toggle('hidden', !t);
+      });
+    }
+    $('.vw-hist ol', el).innerHTML = F.slice(1, idx + 1).map((g, i) => `<li class="${i + 1 === idx ? 'now' : ''}">${esc(g.log)}</li>`).join('') || '<li class="muted" style="list-style:none;margin-left:-20px">아직 시작하지 않았어요.</li>';
+    const ol = $('.vw-hist ol', el); ol.scrollTop = ol.scrollHeight;
+    updBtns();
+  };
+  const fwd = () => { if (idx < F.length - 1) { idx++; show(); } if (idx >= F.length - 1) stop(); };
+  $$('.vw-pick button', el).forEach(b => b.onclick = () => { kind = b.dataset.k; build(); });
+  $('#vwT', el).onchange = e => { x = +e.target.value; build(); };
+  $('[data-a=first]', el).onclick = () => { stop(); idx = 0; show(); };
+  $('[data-a=prev]', el).onclick = () => { stop(); if (idx > 0) { idx--; show(); } };
+  $('[data-a=next]', el).onclick = () => { stop(); fwd(); };
+  $('[data-a=play]', el).onclick = () => { if (timer) return stop(); if (idx >= F.length - 1) { idx = 0; show(); } timer = setInterval(fwd, speed); updBtns(); };
+  $$('.vw-speed button', el).forEach(b => b.onclick = () => { speed = +b.dataset.s; $$('.vw-speed button', el).forEach(o => o.setAttribute('aria-pressed', String(o === b))); if (timer) { clearInterval(timer); timer = setInterval(fwd, speed); } });
+  $('[data-a=new]', el).onclick = () => { newData(); build(); };
+  const ro = new ResizeObserver(() => { if (!isSearch()) show(); }); ro.observe(el); CLEANUP.push(() => ro.disconnect());
+  newData(); build();
+  return el;
+}
+
+function goViewer(algo) {
+  cleanup(); S.view = 'viewer'; save();
+  app().innerHTML = renderTop() + `<main class="stack" id="vwMain">
+    <div class="spread-row"><div><span class="badge amber">확장 섹션</span><h1 style="margin-top:8px">🎬 알고리즘 작동 보기</h1><p class="muted">알고리즘을 고르고 재생하면, 어떤 칸을 비교하고 어떤 순서로 옮기는지 한 단계씩 볼 수 있어요.</p></div>
+    <button class="btn small" id="vwBack">← 허브로</button></div></main>`;
+  bindTop(app());
+  $('#vwBack').onclick = () => { cleanup(); goHub(); };
+  algoViewer($('#vwMain'), { algo });
+  window.scrollTo(0, 0);
+}
+
 /* ---------------- 시작 ---------------- */
 (function init() {
   if (S.student && S.view === 'cert') showCert();
+  else if (S.student && S.view === 'viewer') goViewer();
   else if (S.student) goHub();
   else goStart();
 })();
