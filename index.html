@@ -333,7 +333,7 @@ textarea{width:100%;min-height:80px;border:1px solid var(--line2);border-radius:
 
 /* ---------- 학생: 저장 대기 · 교사용 버튼 ---------- */
 .pending{position:fixed;left:16px;bottom:78px;z-index:40;background:var(--amber-l);color:var(--amber-d);border:1px solid #FFE066;border-radius:999px;padding:4px 12px;font-size:.82rem;font-weight:700;box-shadow:var(--shadow)}
-.teacher-btn{margin-left:auto;font-size:.82rem;min-height:32px;padding:4px 10px;color:var(--muted)}
+.teacher-btn{margin-left:auto;font-size:.85rem;min-height:36px;padding:4px 12px;color:var(--ink);background:#fff;border:1px solid var(--line2)}
 .who+.teacher-btn{margin-left:8px}
 
 /* ---------- 교사 대시보드 ---------- */
@@ -420,6 +420,10 @@ textarea{width:100%;min-height:80px;border:1px solid var(--line2);border-radius:
 .tip{position:fixed;z-index:60;background:var(--ink);color:#fff;font-size:.82rem;font-weight:600;padding:6px 10px;border-radius:8px;pointer-events:none;max-width:280px}
 .modal{position:fixed;inset:0;z-index:70;background:rgba(33,37,41,.45);display:grid;place-items:center;padding:16px}
 .modal-box{background:#fff;border-radius:16px;padding:24px;max-width:460px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.logo,.who,.teacher-btn{white-space:nowrap}
+@media (max-width:480px){.topbar-in{gap:6px;padding:8px 10px}.logo{font-size:.92rem;padding:4px}.logo .em{font-size:1.05rem}.who{font-size:.76rem;padding:3px 8px}.teacher-btn{font-size:.78rem;padding:2px 8px;min-height:32px}}
+
+.q .expl.hint{background:var(--amber-l);color:var(--amber-d)}
 
 </style>
 </head>
@@ -444,7 +448,10 @@ const CONFIG = {
     author: '정세은',                       // 설계·제작자 (빼려면 '' 로)
     madeWith: '바이브 코딩 — AI 활용: Claude(Anthropic)로 제작했으며, 최종 판단과 검토는 제작자가 했습니다.',
     subject: '고등학교 『정보』 (2022 개정 교육과정) · 알고리즘과 프로그래밍',
-    standards: ['[12정03-02] 정렬 알고리즘', '[12정03-03] 탐색 알고리즘'],
+    standards: [ // 교육부 고시 제2022-33호 정보과 교육과정 원문
+      '[12정03-02] 데이터를 정렬하는 다양한 알고리즘의 특징과 효율을 비교·분석한다.',
+      '[12정03-03] 데이터를 탐색하는 다양한 알고리즘의 특징과 효율을 비교·분석한다.',
+    ],
     sources: [
       '교육부(2022), 2022 개정 교육과정 정보과 교육과정(교육부 고시 제2022-33호)',
       '세종특별자치시교육청, 「2022 개정 교육과정에 따른 최소 성취수준 보장지도 자료(정보)」 — 성취기준 요약 참고',
@@ -467,8 +474,10 @@ function toast(t, ms = 1800) { const el = h(`<div class="toast" role="status">${
 
 /* ---------------- 상태 ---------------- */
 const STORE_KEY = 'zsa-v1';
-let S = (() => { try { return JSON.parse(sessionStorage.getItem(STORE_KEY)) || null; } catch (e) { return null; } })() || { student: null, sec: {}, view: 'start' };
-function save() { try { sessionStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { } }
+// 진행 상황은 이 브라우저(localStorage)에 저장 → 창을 닫아도 이어서 할 수 있음
+let S = (() => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || sessionStorage.getItem(STORE_KEY)) || null; } catch (e) { return null; } })() || { student: null, sec: {}, view: 'start' };
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { } }
+function clearRecords() { S = { student: null, sec: {}, view: 'start' }; try { localStorage.removeItem(STORE_KEY); sessionStorage.removeItem(STORE_KEY); } catch (e) { } save(); }
 function secState(id) {
   if (!S.sec[id]) {
     S.sec[id] = { step: 0, done: {}, logs: {}, reasons: {}, quiz: { answers: {}, essay: null }, startedAt: Date.now(), complete: false, attemptId: rid() };
@@ -482,7 +491,8 @@ const hashClass = () => { const m = (location.hash || '').match(/^#(class-\d{1,2
 /* =========================================================
    이벤트 전송 (학생 화면은 쓰기만 함 · 실패하면 브라우저에 보관했다가 다시 보냄)
    ========================================================= */
-const APP_VERSION = 'zsa-2.0';
+const APP_VERSION = 'zsa-2.2';
+const VERSION_LABEL = '버전 2.2 · 최종 수정 반영 (2026-11-28)';
 function rid() { try { return Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16); } catch (e) { return (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 16); } }
 const Q_KEY = 'zsa-queue-v2';
 let QUEUE = (() => { try { return JSON.parse(localStorage.getItem(Q_KEY)) || []; } catch (e) { return []; } })();
@@ -529,7 +539,7 @@ function updatePending() {
   $$('[data-sendstate]').forEach(x => { x.innerHTML = sendStateHtml(); });
 }
 function sendStateHtml() {
-  if (!hasEndpoint()) return '<div class="msg warn">체험 모드예요. 선생님 화면과 연결되지 않아 결과가 전송되지 않아요.</div>';
+  if (!hasEndpoint()) return '<div class="msg info">이 결과는 이 기기에 저장돼 있어요. 위의 리포트 화면을 선생님께 보여 주면 돼요.</div>';
   if (QUEUE.length) return `<div class="msg warn">저장 대기 중 (${QUEUE.length}건) · 연결되면 자동으로 다시 보내요. <button class="btn small" onclick="flushQueue()">지금 다시 보내기</button></div>`;
   return '<div class="msg ok">선생님께 전송됨</div>';
 }
@@ -548,7 +558,7 @@ function renderTop(progress, { teacher = false } = {}) {
     const segs = def.steps.map((_, i) => `<div class="seg ${i < step || ss.done[i] && i !== step ? 'done' : ''} ${i === step ? 'now' : ''}"></div>`).join('');
     prog = `<div class="progress"><div class="progress-label"><span><b>${def.icon} ${def.title}</b> · ${esc(def.steps[step].name)}</span><span><b>${step}/${def.steps.length - 1}</b> 단계</span></div><div class="segs" aria-hidden="true">${segs}</div></div>`;
   }
-  return `<header class="topbar"><div class="topbar-in"><button class="logo" data-act="hub" aria-label="허브로 가기"><span class="em">🏚️</span>좀비 생존 알고리즘</button>${who ? `<span class="who">🪪 ${who}</span>` : ''}${teacher ? `<button class="btn small ghost teacher-btn" id="teacherBtn">교사용</button>` : ''}</div>${prog}</header>`;
+  return `<header class="topbar"><div class="topbar-in"><button class="logo" data-act="hub" aria-label="허브로 가기"><span class="em">🏚️</span>좀비 생존 알고리즘</button>${who ? `<span class="who">🪪 ${who}</span>` : ''}${teacher ? `<button class="btn small teacher-btn" id="teacherBtn">🔒 교사용</button>` : ''}</div>${prog}</header>`;
 }
 function bindTop(root) { const b = $('[data-act=hub]', root); if (b) b.onclick = () => { if (S.student) goHub(); }; }
 
@@ -583,7 +593,7 @@ function goStart() {
       <p class="small muted">🔒 이름이나 학번은 입력하지 않아요. 학습 결과는 선생님만 볼 수 있어요.</p>
       <button class="btn primary" id="startBtn" type="submit" disabled style="width:100%">생존 대원으로 등록하기 ▶</button>
     </form>
-  </div>${creditsBlock(true)}</main>`;
+  </div>${creditsBlock(true)}<p class="small muted" style="text-align:center;margin-top:12px" id="verLabel">${VERSION_LABEL}</p></main>`;
   bindTop(app());
   $('#teacherBtn').onclick = () => goTeacher();
   const f = $('#startForm'); const btn = $('#startBtn'); const code = $('#fCode'); const sel = $('#fClass');
@@ -615,7 +625,7 @@ function goHub() {
     return `<button class="card sec-card" data-sec="${id}"><span class="ico" aria-hidden="true">${d.icon}</span><span class="code">${d.std}</span><h2>${d.label}</h2><span>${d.desc}</span>${badge}</button>`;
   };
   const allDone = ['search', 'sort'].every(id => S.sec[id] && S.sec[id].complete);
-  app().innerHTML = renderTop() + `
+  app().innerHTML = renderTop(null, { teacher: true }) + `
   <main class="stack">
     <div class="story mini"><div class="avatar" aria-hidden="true">🤖</div><div><div class="name">세이프 (대피소 관리 AI)</div><div class="lines"><p>${allDone ? '모든 임무를 완수했어요! 생존 인증서를 확인해 보세요. 🚁' : '생존 대원님, 임무를 골라 주세요. 탐색 → 정렬 순서를 추천해요.'}</p></div></div></div>
     <div class="grid3">
@@ -624,13 +634,20 @@ function goHub() {
       <button class="card sec-card" data-view="viewer"><span class="ico" aria-hidden="true">🎬</span><span class="code">확장 섹션</span><h2>알고리즘 작동 보기</h2><span>탐색·정렬 알고리즘이 어떤 순서로 비교하고 이동하는지 한 단계씩 관찰해요.</span><span class="badge amber">언제든 보기</span></button>
     </div>
     ${allDone ? `<div class="row"><button class="btn amber" id="certBtn">🎖️ 생존 인증서 보기</button></div>` : ''}
-    <p class="small muted">학생이 바뀌었나요? <button class="btn small ghost" id="changeStu">학생 정보 다시 입력</button></p>
+    <div class="small muted" id="stuBox">학생이 바뀌었나요? <button class="btn small ghost" id="changeStu">학생 정보 다시 입력</button></div>
     ${creditsBlock()}
   </main>`;
   bindTop(app());
   $$('[data-sec]').forEach(b => b.onclick = () => { const id = b.dataset.sec; const ss = secState(id); save(); goStep(id, ss.complete ? 0 : ss.step); });
   $('[data-view=viewer]').onclick = () => goViewer();
-  $('#changeStu').onclick = () => goStart();
+  $('#teacherBtn').onclick = () => goTeacher();
+  $('#changeStu').onclick = () => {
+    const box = $('#stuBox');
+    box.innerHTML = `<div class="msg warn">이 기기에 저장된 학습 기록을 지우고 새 학생으로 시작할까요? (이미 선생님께 보낸 기록은 지워지지 않아요)
+      <div class="row" style="margin-top:8px"><button class="btn small" id="stuNo">취소</button><button class="btn small primary" id="stuYes">기록 지우고 다시 입력</button></div></div>`;
+    $('#stuNo').onclick = () => goHub();
+    $('#stuYes').onclick = () => { clearRecords(); goStart(); };
+  };
   const cb = $('#certBtn'); if (cb) cb.onclick = () => showCert();
 }
 
@@ -759,6 +776,43 @@ function questionCard(q, idx, { saved, onAnswer, label } = {}) {
   return el;
 }
 
+/* 형성평가 문항: 처음 틀리면 정답은 숨기고 힌트 → 한 번 더. 두 번째에 정답·해설 공개 */
+const QUIZ_HINT = {
+  '순차 과정': '순차 탐색은 앞에서부터 하나씩 비교해요. 가장 운이 나쁜 경우를 떠올려 보세요.',
+  '이진 조건': '가운데 값과 비교한 뒤 한쪽을 버리려면, 값들이 어떻게 놓여 있어야 할까요?',
+  '이진 과정': '첫 비교는 전체의 가운데예요. 비교한 뒤 남은 범위에서 다시 가운데를 골라요. (짝수 칸이면 왼쪽 가운데)',
+  '효율성': '이진 탐색은 비교할 때마다 범위가 절반이 되고, 선택 정렬은 남은 값을 모두 비교해요. 한 단계씩 따져 보세요.',
+  '상황 적용': '데이터가 정렬되어 있는지, 거의 정렬되어 있는지, 몇 번 찾아야 하는지를 따져 보세요.',
+  '선택 과정': '1회전에서는 남은 값 중 가장 작은 값을 찾아 맨 앞 값과 한 번만 바꿔요.',
+  '버블 과정': '앞에서부터 이웃한 두 값을 비교해 큰 값을 뒤로 보내요. 한 바퀴 뒤 가장 큰 값은 어디에 있을까요?',
+  '삽입 과정': '꺼낸 값보다 큰 값은 한 칸 뒤로 밀고, 더 작은 값을 만나면 그 바로 뒤에 끼워요.',
+};
+function quizCard(q, idx, { first, final, onFirst, onFinal } = {}) {
+  const el = h(`<div class="q"><span class="qtag">#${esc(q.tag)}</span><div class="qn">문항 ${idx + 1}</div><div class="prompt">${q.prompt}</div><div class="opts">${q.options.map((o, i) => `<button class="opt" data-i="${i}">${String.fromCharCode(9312 + i)} ${o}</button>`).join('')}</div><div class="expl hidden"></div></div>`);
+  const opts = $$('.opt', el), ex = $('.expl', el);
+  const finish = (c, firstC) => {
+    opts.forEach((b, i) => { b.disabled = true; if (i === q.answer) b.classList.add('right'); if ((i === c || i === firstC) && i !== q.answer) b.classList.add('wrong'); });
+    const ok = c === q.answer;
+    ex.className = 'expl ' + (ok ? 'ok' : 'bad');
+    ex.innerHTML = `<b>${ok ? (firstC === c ? '✅ 정답이에요!' : '✅ 두 번째에 맞혔어요!') : '❌ 아쉬워요. 정답은 ' + String.fromCharCode(9312 + q.answer) + '번이에요.'}</b><br>${q.expl}`;
+  };
+  const hint = (firstC) => {
+    opts[firstC].classList.add('wrong'); opts[firstC].disabled = true;
+    ex.className = 'expl hint'; ex.innerHTML = `<b>💡 힌트</b> · ${QUIZ_HINT[q.tag] || '개념 카드를 떠올려 보세요.'}<br><span class="small">한 번 더 골라 보세요.</span>`;
+  };
+  if (final !== undefined && final !== null) { finish(final, first); return el; }
+  if (first !== undefined && first !== null && first !== q.answer) hint(first);
+  opts.forEach((b, i) => b.onclick = () => {
+    if (b.disabled) return;
+    const f = first;
+    if (f === undefined || f === null) {           // 첫 시도
+      first = i; onFirst && onFirst(i);
+      if (i === q.answer) { finish(i, i); onFinal && onFinal(i); } else hint(i);
+    } else { finish(i, f); onFinal && onFinal(i); } // 두 번째 시도
+  });
+  return el;
+}
+
 /* 빈칸 채우기 표 */
 function fillTable(root, { head, rows }, onAllRight) {
   // rows: [[label, cell, cell...]] ; cell: string with {{answer|opt1|opt2}} tokens
@@ -790,12 +844,15 @@ function fillTable(root, { head, rows }, onAllRight) {
 
 /* 형성평가 묶음 (객관식 5 + 서술형 1) */
 function formativeBlock(root, ctx, { questions, essay, onComplete }) {
-  const ss = ctx.ss; const A = ss.quiz.answers;
+  const ss = ctx.ss; const A = ss.quiz.answers; // A = 첫 시도(점수·분기 기준)
+  const F = ss.quiz.final || (ss.quiz.final = {}); // F = 최종 선택
+  // 예전 기록 호환: 첫 시도만 있고 최종이 없으면 최종 = 첫 시도
+  Object.keys(A).forEach(k => { if (F[k] === undefined && A[k] !== undefined) { const q = questions.find(x => x.id === k); if (q && A[k] === q.answer) F[k] = A[k]; } });
   const wrap = h(`<div class="stack"></div>`); root.appendChild(wrap);
-  const status = h(`<div class="msg info">문항을 풀면 바로 정답과 해설이 나와요. 객관식 5문항 + 서술형 1문항</div>`);
+  const status = h(`<div class="msg info">틀리면 힌트를 보고 한 번 더 고를 수 있어요. 점수는 처음 고른 답으로 정해져요. 객관식 5문항 + 서술형 1문항</div>`);
   wrap.appendChild(status);
   const check = () => {
-    const nAns = questions.filter(q => A[q.id] !== undefined).length;
+    const nAns = questions.filter(q => F[q.id] !== undefined).length;
     if (nAns === questions.length && ss.quiz.essay) {
       const score = questions.filter(q => A[q.id] === q.answer).length;
       const wrong = questions.filter(q => A[q.id] !== q.answer).map(q => q.tag);
@@ -803,13 +860,13 @@ function formativeBlock(root, ctx, { questions, essay, onComplete }) {
       if (!ss.quizSent) {
         const first = questions.map(q => A[q.id] === q.answer);
         ss.quizSent = true; save();
-        emit('quiz', ctx.secId, { stepNo: ctx.step, score, wrongTags: wrong, firstTry: first, final: first });
+        emit('quiz', ctx.secId, { stepNo: ctx.step, score, wrongTags: wrong, firstTry: first, final: questions.map(q => F[q.id] === q.answer) });
       }
-      status.className = 'msg ok'; status.innerHTML = `형성평가 완료! 객관식 <b>${score}/5</b>점이에요. ‘다음’을 눌러 나에게 맞는 경로로 가요.`;
+      status.className = 'msg ok'; status.innerHTML = `형성평가 완료! 객관식 <b>${score}/5</b>점이에요 (처음 고른 답 기준). ‘다음’을 눌러 나에게 맞는 경로로 가요.`;
       onComplete && onComplete(score, wrong);
-    } else status.textContent = `문항을 풀면 바로 정답과 해설이 나와요. (객관식 ${nAns}/5 · 서술형 ${ss.quiz.essay ? '1/1' : '0/1'})`;
+    } else status.textContent = `틀리면 힌트를 보고 한 번 더 고를 수 있어요. 점수는 처음 고른 답으로 정해져요. (객관식 ${nAns}/5 · 서술형 ${ss.quiz.essay ? '1/1' : '0/1'})`;
   };
-  questions.forEach((q, i) => wrap.appendChild(questionCard(q, i, { saved: A[q.id], onAnswer: (c) => { A[q.id] = c; save(); check(); } })));
+  questions.forEach((q, i) => wrap.appendChild(quizCard(q, i, { first: A[q.id], final: F[q.id], onFirst: (c) => { A[q.id] = c; save(); }, onFinal: (c) => { F[q.id] = c; save(); check(); } })));
   // 서술형
   const es = h(`<div class="q"><span class="qtag">#${esc(essay.tag)}</span><div class="qn">문항 6 (서술형)</div><div class="prompt">${essay.prompt}</div>
     <textarea maxlength="200" placeholder="한두 문장으로 써 보세요."></textarea><div class="small muted" style="margin-top:4px">이름 등 개인정보는 쓰지 마세요. (200자까지)</div><div class="row" style="margin-top:8px"><button class="btn primary small" disabled>제출하기</button><span class="small muted">서술형은 선생님이 읽고 피드백해 줘요.</span></div><div class="expl hidden"></div></div>`);
