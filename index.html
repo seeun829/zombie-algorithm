@@ -491,8 +491,8 @@ const hashClass = () => { const m = (location.hash || '').match(/^#(class-\d{1,2
 /* =========================================================
    이벤트 전송 (학생 화면은 쓰기만 함 · 실패하면 브라우저에 보관했다가 다시 보냄)
    ========================================================= */
-const APP_VERSION = 'zsa-2.2';
-const VERSION_LABEL = '버전 2.2 · 최종 수정 반영 (2026-11-28)';
+const APP_VERSION = 'zsa-2.3';
+const VERSION_LABEL = '버전 2.3 · 비교 카드 수정 (2026-12-04)';
 function rid() { try { return Array.from(crypto.getRandomValues(new Uint8Array(9)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16); } catch (e) { return (Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 16); } }
 const Q_KEY = 'zsa-queue-v2';
 let QUEUE = (() => { try { return JSON.parse(localStorage.getItem(Q_KEY)) || []; } catch (e) { return []; } })();
@@ -820,13 +820,28 @@ function fillTable(root, { head, rows }, onAllRight) {
   const cellHtml = c => c.replace(/\{\{(.+?)\}\}/g, (_, body) => {
     const parts = body.split('|'); const ans = parts[0]; const opts = shuffle(parts);
     answers.push(ans); const id = n++;
-    return `<select data-b="${id}" aria-label="빈칸 ${id + 1}"><option value="">  ? 고르기  </option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select><span class="mark" data-m="${id}"></span>`;
+    return `<select data-b="${id}" aria-label="빈칸 ${id + 1}"><option value="">고르기</option>${opts.map(o => `<option>${esc(o)}</option>`).join('')}</select><span class="mark" data-m="${id}"></span>`;
   });
   const el = h(`<div class="stack"><div style="overflow-x:auto"><table class="table fill"><thead><tr>${head.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><th>${r[0]}</th>${r.slice(1).map(c => `<td>${cellHtml(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <div class="row"><button class="btn primary small" data-a="chk">확인하기</button><span class="fmsg small"></span></div></div>`);
+    <div class="row"><button class="btn primary small" data-a="chk" disabled>확인하기</button><span class="fmsg small"></span></div></div>`);
   root.appendChild(el);
-  let tries = 0;
-  $('[data-a=chk]', el).onclick = () => {
+  let tries = 0, done = false;
+  const chk = $('[data-a=chk]', el);
+  const blanks = () => $$('select', el).filter(s => !s.value).length;
+  // 빈칸을 모두 골라야 '확인하기'를 누를 수 있어요 (안 고르고 두 번 눌러 정답 보기로 넘어가는 것 방지)
+  const syncChk = () => {
+    if (done) return;
+    const left = blanks(); chk.disabled = left > 0;
+    const m = $('.fmsg', el);
+    if (left > 0 && !tries) m.textContent = `빈칸을 모두 골라야 확인할 수 있어요. (${left}칸 남음)`;
+    else if (left === 0 && !tries) m.textContent = '';
+  };
+  $$('select', el).forEach(s => s.addEventListener('change', () => {
+    const id = +s.dataset.b; s.classList.remove('ok', 'no'); $(`[data-m="${id}"]`, el).textContent = ''; syncChk();
+  }));
+  syncChk();
+  chk.onclick = () => {
+    if (blanks() > 0) { syncChk(); return; }
     tries++; let right = 0;
     $$('select', el).forEach(s => {
       const id = +s.dataset.b; const ok = s.value === answers[id];
@@ -835,8 +850,8 @@ function fillTable(root, { head, rows }, onAllRight) {
       if (ok) right++;
     });
     const m = $('.fmsg', el);
-    if (right === answers.length) { m.innerHTML = '<b style="color:var(--primary-d)">모두 맞았어요! 🎉</b>'; $$('select', el).forEach(s => s.disabled = true); $('[data-a=chk]', el).disabled = true; onAllRight && onAllRight(); }
-    else if (tries >= 2) { m.innerHTML = `${right}/${answers.length}개 맞음 · <button class="btn small" data-a="show">정답 보기</button>`; $('[data-a=show]', el).onclick = () => { $$('select', el).forEach(s => { s.value = answers[+s.dataset.b]; }); $('[data-a=chk]', el).click(); }; }
+    if (right === answers.length) { done = true; m.innerHTML = '<b style="color:var(--primary-d)">모두 맞았어요! 🎉</b>'; $$('select', el).forEach(s => s.disabled = true); chk.disabled = true; onAllRight && onAllRight(); }
+    else if (tries >= 2) { m.innerHTML = `${right}/${answers.length}개 맞음 · <button class="btn small" data-a="show">정답 보기</button>`; $('[data-a=show]', el).onclick = () => { $$('select', el).forEach(s => { s.value = answers[+s.dataset.b]; }); chk.disabled = false; chk.click(); }; }
     else m.textContent = `${right}/${answers.length}개 맞음 · ‘✗ 다시’ 칸을 고쳐 보세요.`;
   };
   return el;
